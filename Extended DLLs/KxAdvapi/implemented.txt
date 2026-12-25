@@ -1,0 +1,7 @@
+# Functions implemented by KxAdvapi itself (not forwarded to advapi32).
+# A function which also exists in advapi32 must be called Ext_<name> in the
+# source. After changing this list, regenerate forwards.c with Tools\GenDefs.cmd.
+
+# process.c
+CreateProcessWithLogonW
+CreateProcessWithTokenW

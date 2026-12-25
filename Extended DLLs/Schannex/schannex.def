@@ -1,0 +1,4 @@
+LIBRARY schannex
+EXPORTS
+	InitSecurityInterfaceA=schan_InitSecurityInterfaceA
+	InitSecurityInterfaceW=schan_InitSecurityInterfaceW

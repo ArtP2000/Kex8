@@ -1,0 +1,31 @@
+# Functions implemented by KxNt itself (not forwarded to ntdll).
+# Keep this list in sync with kxnt.def. After changing it, regenerate
+# forwards.c with Tools\GenDefs.cmd.
+#
+# Only functions that are genuinely absent from the Windows 8.1 ntdll are
+# listed here; everything else 8.1 already provides and is forwarded.
+
+# rtl.c
+RtlIsProcessorFeaturePresent
+RtlGetDeviceFamilyInfoEnum
+RtlWow64GetProcessMachines
+
+# verspoof.c: replacements of functions which Windows 8.1 has (Ext_<name>)
+RtlGetVersion
+RtlGetNtVersionNumbers
+RtlVerifyVersionInfo
+
+RtlGetPersistedStateLocation
+RtlGetImageFileMachines
+RtlQueryProcessPlaceholderCompatibilityMode
+RtlSetProcessPlaceholderCompatibilityMode
+
+# ntinfo.c: replacements (Ext_<name>)
+NtQueryInformationProcess
+ZwQueryInformationProcess
+NtSetInformationProcess
+ZwSetInformationProcess
+NtQueryInformationThread
+ZwQueryInformationThread
+NtSetInformationThread
+ZwSetInformationThread

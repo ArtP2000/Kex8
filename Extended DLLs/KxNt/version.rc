@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended NT Layer"
+#define KEX_ORIGINAL_NAME "KxNt.dll"
+#include <Kex8.ver>

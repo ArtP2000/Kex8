@@ -1,0 +1,6 @@
+# Functions implemented by KxTheme itself (not forwarded to uxtheme).
+# Keep this list in sync with kxtheme.def. After changing it, regenerate
+# forwards.c with Tools\GenDefs.cmd.
+
+# theme.c (Windows 10 1607)
+OpenThemeDataForDpi

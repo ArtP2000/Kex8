@@ -1,0 +1,15 @@
+# Functions implemented by KxCryp itself (not forwarded to bcrypt.dll).
+
+BCryptHash
+
+# Replacements (Ext_<name>): the pseudo-handles of Windows 10
+BCryptGenRandom
+BCryptCreateHash
+BCryptGenerateSymmetricKey
+BCryptGenerateKeyPair
+BCryptImportKey
+BCryptImportKeyPair
+BCryptDeriveKeyPBKDF2
+BCryptGetProperty
+BCryptSetProperty
+BCryptCloseAlgorithmProvider

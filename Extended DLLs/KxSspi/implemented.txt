@@ -1,0 +1,31 @@
+# Replacements of secur32 functions (Ext_<name>), all in sspi.c.
+# After changing this list, regenerate forwards.c with Tools\GenDefs.cmd.
+
+AcquireCredentialsHandleA
+AcquireCredentialsHandleW
+AddCredentialsA
+AddCredentialsW
+ApplyControlToken
+CompleteAuthToken
+DecryptMessage
+DeleteSecurityContext
+EncryptMessage
+ExportSecurityContext
+FreeCredentialsHandle
+ImpersonateSecurityContext
+InitSecurityInterfaceA
+InitSecurityInterfaceW
+InitializeSecurityContextA
+InitializeSecurityContextW
+MakeSignature
+QueryContextAttributesA
+QueryContextAttributesW
+QueryCredentialsAttributesA
+QueryCredentialsAttributesW
+QuerySecurityContextToken
+SealMessage
+UnsealMessage
+RevertSecurityContext
+SetContextAttributesA
+SetContextAttributesW
+VerifySignature

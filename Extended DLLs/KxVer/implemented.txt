@@ -1,0 +1,8 @@
+# Functions of version.dll replaced by KxVer. Everything else is forwarded by
+# forwards.c.
+
+# verspoof.c
+GetFileVersionInfoA
+GetFileVersionInfoExA
+GetFileVersionInfoExW
+GetFileVersionInfoW

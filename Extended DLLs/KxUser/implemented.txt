@@ -1,0 +1,45 @@
+# Functions implemented by KxUser itself (not forwarded to user32).
+# Keep this list in sync with kxuser.def. After changing it, regenerate
+# forwards.c with Tools\GenDefs.cmd.
+
+# featurestaging.c
+GetFeatureEnabledState
+GetFeatureVariant
+RecordFeatureError
+RecordFeatureUsage
+SubscribeFeatureStateChangeNotification
+UnsubscribeFeatureStateChangeNotification
+
+# misc.c
+GetProcessUIContextInformation
+IsWindowArranged
+CreateSyntheticPointerDevice
+InjectSyntheticPointerInput
+DestroySyntheticPointerDevice
+
+# window.c: replacements (Ext_<name>), child windows without WS_EX_TOPMOST
+CreateWindowExW
+CreateWindowExA
+
+# sysmetrc.c
+GetSystemMetricsForDpi
+SystemParametersInfoForDpi
+
+# scaling.c
+AreDpiAwarenessContextsEqual
+IsValidDpiAwarenessContext
+GetAwarenessFromDpiAwarenessContext
+GetThreadDpiAwarenessContext
+SetThreadDpiAwarenessContext
+SetProcessDpiAwarenessContext
+GetWindowDpiAwarenessContext
+GetDpiForSystem
+GetDpiForWindow
+GetDpiForShellUIComponent
+AdjustWindowRectExForDpi
+EnableNonClientDpiScaling
+GetDpiFromDpiAwarenessContext
+GetSystemDpiForProcess
+GetThreadDpiHostingBehavior
+GetWindowDpiHostingBehavior
+SetThreadDpiHostingBehavior

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="16.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <ProjectGuid>{C06EC3DE-1BD4-4685-8702-F1A318A50969}</ProjectGuid>
+    <RootNamespace>KxDll</RootNamespace>
+    <WindowsTargetPlatformVersion>8.1</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v142</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Common\Kex8.props" />
+    <Import Project="..\Common\Kex8NoCrt.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <TargetName>KxDll</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- Warnings as errors at level 4. C4201 (nameless struct/union) is how the
+           headers of Windows are written. -->
+      <WarningLevel>Level4</WarningLevel>
+      <DisableSpecificWarnings>4201;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <!-- The code analysis of the compiler (/analyze) on every build. -->
+      <EnablePREfast>true</EnablePREfast>
+    </ClCompile>
+    <Link>
+      <!-- KxDll.dll is a verifier provider and must only import from ntdll. -->
+      <AdditionalDependencies>ntdll.lib</AdditionalDependencies>
+      <ModuleDefinitionFile>KxDll.def</ModuleDefinitionFile>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Common\NoCrt.c">
+      <!-- The functions of the C runtime, as the compiler expects them: nothing to analyze. -->
+      <EnablePREfast>false</EnablePREfast>
+    </ClCompile>
+    <ClCompile Include="ash.c" />
+    <ClCompile Include="avrf.c" />
+    <ClCompile Include="avrf64.c" />
+    <ClCompile Include="cpiwbypa.c" />
+    <ClCompile Include="dllmain.c" />
+    <ClCompile Include="apiset.c" />
+    <ClCompile Include="dllpath.c" />
+    <ClCompile Include="childprep.c" />
+    <ClCompile Include="crashlog.c" />
+    <ClCompile Include="dynimp.c" />
+    <ClCompile Include="elevate.c" />
+    <ClCompile Include="propagte.c" />
+    <ClCompile Include="harderr.c" />
+    <ClCompile Include="hook.c" />
+    <ClCompile Include="kexdata.c" />
+    <ClCompile Include="log.c" />
+    <ClCompile Include="mapview.c" />
+    <ClCompile Include="msi.c" />
+    <ClCompile Include="ntobj.c" />
+    <ClCompile Include="rewrite.c" />
+    <ClCompile Include="util.c" />
+    <ClCompile Include="verspoof.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Common Headers\Kex8.h" />
+    <ClInclude Include="..\Common Headers\Kex8Nt.h" />
+    <ClInclude Include="kxdllp.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="KxDll.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="version.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

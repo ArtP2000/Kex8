@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="16.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <ProjectGuid>{8FDBC134-E339-4552-9E6A-BECE34F7325D}</ProjectGuid>
+    <RootNamespace>KxAdvapi</RootNamespace>
+    <WindowsTargetPlatformVersion>8.1</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v142</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\Common\Kex8.props" />
+    <Import Project="..\..\Common\Kex8NoCrt.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <TargetName>KxAdvapi</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Link>
+      <!-- KxAdvapi forwards advapi32 exports and calls the real advapi32 to back
+           its own implementation. Its imports are never rewritten. -->
+      <AdditionalDependencies>ntdll.lib;advapi32.lib</AdditionalDependencies>
+      <ModuleDefinitionFile>kxadvapi.def</ModuleDefinitionFile>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\Common\NoCrt.c" />
+    <ClCompile Include="..\..\Common\KexDllMain.c" />
+    <ClCompile Include="forwards.c" />
+    <ClCompile Include="process.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Common Headers\Kex8.h" />
+    <ClInclude Include="..\..\Common Headers\Kex8Nt.h" />
+    <ClInclude Include="kxadvapip.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="implemented.txt" />
+    <None Include="kxadvapi.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\KxDll\KxDll.vcxproj">
+      <Project>{C06EC3DE-1BD4-4685-8702-F1A318A50969}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="version.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

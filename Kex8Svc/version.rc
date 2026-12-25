@@ -1,0 +1,4 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Support Service"
+#define KEX_ORIGINAL_NAME "Kex8Svc.exe"
+#define KEX_FILE_TYPE VFT_APP
+#include <Kex8.ver>

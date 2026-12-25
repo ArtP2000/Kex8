@@ -1,0 +1,5 @@
+LIBRARY KxVer
+EXPORTS
+	;; GetFileVersionInfoW is a replacement of a version.dll export; it is
+	;; exported by forwards.c (generated) so that it keeps its ordinal. Nothing
+	;; else goes here: version.dll only has functions that Windows 8.1 has.

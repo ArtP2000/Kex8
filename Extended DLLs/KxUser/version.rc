@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended User Interface API"
+#define KEX_ORIGINAL_NAME "KxUser.dll"
+#include <Kex8.ver>

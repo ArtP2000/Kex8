@@ -1,0 +1,7 @@
+LIBRARY KxUia
+EXPORTS
+	;; uiacore.c - Windows 10 functions absent from Windows 8.1's UIAutomationCore.dll.
+	;; Everything else is forwarded by forwards.c.
+	UiaRaiseActiveTextPositionChangedEvent
+	UiaRaiseChangesEvent
+	UiaRaiseNotificationEvent

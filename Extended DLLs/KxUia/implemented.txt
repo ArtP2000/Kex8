@@ -1,0 +1,5 @@
+# KxUia implements the Windows 10 UIAutomationCore functions that Windows 8.1
+# does not have (UiaRaiseNotificationEvent, UiaRaiseChangesEvent,
+# UiaRaiseActiveTextPositionChangedEvent). They are exported by kxuia.def, not
+# listed here. There are no replacements of Windows 8.1 exports, so this list
+# is empty.

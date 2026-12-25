@@ -1,0 +1,11 @@
+# d3d11 functions implemented by KxDx itself (not forwarded to d3d11.dll).
+# The d2d1 and d3d12 functions are exported by kxdx.def, not listed here.
+
+# dx11.c
+D3D11CreateDevice
+D3D11CreateDeviceAndSwapChain
+
+# dxgi.c (exported by kxdx.def, not by forwards.c)
+CreateDXGIFactory
+CreateDXGIFactory1
+CreateDXGIFactory2

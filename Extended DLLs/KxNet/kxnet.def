@@ -1,0 +1,10 @@
+LIBRARY KxNet
+EXPORTS
+	;; dns.c - Windows 10 (1709) functions absent from Windows 8.1's dnsapi.dll.
+	;; Everything else is forwarded by forwards.c.
+	DnsServiceBrowse
+	DnsServiceBrowseCancel
+
+	;; lmjoin.c
+	NetGetAadJoinInformation
+	NetFreeAadJoinInformation

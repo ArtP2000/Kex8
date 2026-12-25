@@ -1,0 +1,27 @@
+LIBRARY KxDll
+EXPORTS
+	;; Functions shared with the extended DLLs.
+
+	;; ntobj.c
+	NtCompareObjects
+
+	;; propagte.c
+	KexPropagateIntoChild
+	KexRememberJobList
+	KexForgetJobList
+
+	;; log.c
+	KexLogEvent
+	KexLogIsVerbose
+
+	;; ash.c
+	AshModuleIsWindowsModule
+
+	;; verspoof.c
+	KexQuerySpoofedVersion
+	KexVerifyVersionInfo
+
+	;; kexdata.c
+	KexIsTls13Disabled
+	KexQueryDWriteMode
+	KexIsD3D12On7Enabled

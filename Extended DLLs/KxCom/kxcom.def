@@ -1,0 +1,16 @@
+LIBRARY KxCom
+EXPORTS
+	;; Functions implemented by KxCom. Everything else in the
+	;; api-ms-win-core-winrt-l1-1-0 contract is forwarded by forwards.c.
+	;; The HSTRING helpers in winstring_forward.c are internal (the class
+	;; implementations call them; they are not part of the exported contract).
+
+	;; rogetactfact.cpp (hooks; chain to the real combase for unknown classes)
+	RoGetActivationFactory = RoGetActivationFactoryHook
+	RoActivateInstance = RoActivateInstanceHook
+
+	;; rogetbuffer.cpp (Windows 10 16299, absent from 8.1 combase)
+	RoGetBufferMarshaler
+
+	;; dispatcherqueue.cpp (Windows 10, CoreMessaging.dll)
+	CreateDispatcherQueueController

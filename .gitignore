@@ -1,0 +1,29 @@
+# Build output
+Build/
+
+# Visual Studio
+.vs/
+*.user
+*.aps
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+ipch/
+
+# Intermediate build artifacts
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.lastbuildstate
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Installer output (built by makensis)
+Installer/*-Setup*.exe

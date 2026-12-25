@@ -1,0 +1,4 @@
+#define KEX_FILE_DESCRIPTION "Kex8 64-bit Child Process Helper"
+#define KEX_ORIGINAL_NAME "KexPrep64.exe"
+#define KEX_FILE_TYPE VFT_APP
+#include <Kex8.ver>

@@ -1,0 +1,48 @@
+Third-party parts of Kex8
+
+
+ICU (ic2.dll, icudt72l.dat)
+    MS-ICU 72.1.0.3, the fork of ICU by Microsoft: https://github.com/microsoft/icu
+    License: ICU.txt in this folder.
+
+Mbed TLS 4.2.0 (linked into schannex.dll)
+    https://github.com/Mbed-TLS/mbedtls
+    License: MbedTLS.txt in this folder (Apache-2.0 or GPL-2.0-or-later; Kex8 uses
+    it under Apache-2.0).
+
+Schannex (schannex.dll)
+    The Schannel of Wine and ReactOS, as adapted by win32ss:
+    https://github.com/win32ss/reactos/tree/schannel_for_win/dll/win32/schannel
+    License: GNU Lesser General Public License, version 2.1 or later
+    (LGPL-2.1.txt in this folder). The source with the changes made for Kex8 is in
+    the folder "Schannex source" here. It is built against Mbed TLS 4.2.0, which is
+    available from the address above.
+
+The list of trusted roots (trusted-ca-list.pem)
+    Generated from the root store of Mozilla (certdata.txt of NSS):
+    https://github.com/mozilla-firefox/firefox/blob/release/security/nss/lib/ckfw/builtins/certdata.txt
+    License: Mozilla Public License 2.0 (MPL-2.0.txt in this folder).
+
+DirectWrite Core (DWriteCore.dll)
+    A part of the Windows App SDK by Microsoft, version 1.6, not changed. It is
+    subject to the license terms of Microsoft in DWriteCore.txt in this folder. By
+    installing Kex8 you agree to these terms for DWriteCore.dll.
+
+D3D12 On 7 is not included in Kex8. See README.txt in the folder D3D12On7.
+
+
+Kex8 also builds on the work of these projects:
+
+VxKex by vxiiduu: https://github.com/i486/VxKex
+VxKex NEXT by YuZhouRen86: https://github.com/YuZhouRen86/VxKex-NEXT
+    The design of Kex8 comes from these projects, and these parts are ported from
+    them:
+      - the escape sequences of the console (KxBase\console.c), from conansi.c and
+        consup.c by vxiiduu
+      - small functions of later versions of Windows (KxBase\misc.c)
+      - the feature levels of D3D11CreateDevice (KxDx\dx11.c)
+      - the shared types (KexTypes.h), by vxiiduu
+    These projects do not state a license.
+
+DirectX12On7 by Roti-Poulet: https://github.com/Roti-Poulet/DirectX12On7
+    The idea of presenting D3D12 through D3D12 On 7 outside of the program.

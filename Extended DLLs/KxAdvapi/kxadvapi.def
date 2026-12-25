@@ -1,0 +1,5 @@
+LIBRARY KxAdvapi
+EXPORTS
+	;; Functions which advapi32 does not have go here, and into implemented.txt.
+	;; Replacements of advapi32 functions are exported by forwards.c, so that
+	;; they keep their ordinals. Every other export is forwarded by forwards.c.

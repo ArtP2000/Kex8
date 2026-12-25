@@ -1,0 +1,16 @@
+LIBRARY KxNt
+EXPORTS
+	;; Functions implemented by KxNt. Keep this list in sync with
+	;; implemented.txt (which excludes them from forwards.c).
+	;; Every other Windows 8.1 ntdll export is forwarded by forwards.c.
+
+	;; rtl.c
+	RtlIsProcessorFeaturePresent
+	RtlGetDeviceFamilyInfoEnum
+	RtlWow64GetProcessMachines
+
+	;; rtl.c
+	RtlGetPersistedStateLocation
+	RtlGetImageFileMachines
+	RtlQueryProcessPlaceholderCompatibilityMode
+	RtlSetProcessPlaceholderCompatibilityMode

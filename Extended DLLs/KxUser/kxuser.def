@@ -1,0 +1,42 @@
+LIBRARY KxUser
+EXPORTS
+	; featurestaging.c
+	GetFeatureEnabledState
+	GetFeatureVariant
+	RecordFeatureError
+	RecordFeatureUsage
+	SubscribeFeatureStateChangeNotification
+	UnsubscribeFeatureStateChangeNotification
+
+	; misc.c
+	GetProcessUIContextInformation
+	IsWindowArranged
+	CreateSyntheticPointerDevice
+	InjectSyntheticPointerInput
+	DestroySyntheticPointerDevice
+
+	; sysmetrc.c
+	GetSystemMetricsForDpi
+	SystemParametersInfoForDpi
+
+	; scaling.c
+	AreDpiAwarenessContextsEqual
+	IsValidDpiAwarenessContext
+	GetAwarenessFromDpiAwarenessContext
+	GetThreadDpiAwarenessContext
+	SetThreadDpiAwarenessContext
+	SetProcessDpiAwarenessContext
+	GetWindowDpiAwarenessContext
+	GetDpiForSystem
+	GetDpiForWindow
+	GetDpiForShellUIComponent
+	AdjustWindowRectExForDpi
+	EnableNonClientDpiScaling
+	GetDpiFromDpiAwarenessContext
+	GetSystemDpiForProcess
+	GetThreadDpiHostingBehavior
+	GetWindowDpiHostingBehavior
+	SetThreadDpiHostingBehavior
+
+	; Forwarders to user32, shcore and BluetoothApis are declared with
+	; #pragma comment(linker, "/EXPORT:...") in forwards.c, shcore.c and bluetooth.c.

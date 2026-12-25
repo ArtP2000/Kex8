@@ -1,0 +1,16 @@
+D3D12 for 64-bit programs ("Enable D3D12On7 for this program")
+
+Kex8 does not include the D3D12 runtime. Get the NuGet package
+Microsoft.Direct3D.D3D12On7 from Microsoft, open it as a ZIP file, and put two
+files from bin\x64 into this folder:
+
+    d3d12.dll       renamed to d12o7.dll
+    dxilconv7.dll
+
+The license of the package is your own agreement with Microsoft.
+
+A video card without D3D12 support, or a laptop whose display is connected to
+another video card, gives the message "Your GPU doesn't support D3D12On7".
+
+The idea of presenting D3D12 through this runtime outside of the program comes
+from DirectX12On7 by Roti-Poulet: https://github.com/Roti-Poulet/DirectX12On7

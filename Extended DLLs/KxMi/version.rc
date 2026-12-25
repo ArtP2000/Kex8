@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended Lockdown Policy API"
+#define KEX_ORIGINAL_NAME "KxMi.dll"
+#include <Kex8.ver>

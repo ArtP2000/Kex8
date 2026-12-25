@@ -1,0 +1,7 @@
+# Functions exported by kxcom.def (implemented by KxCom).
+# forwards.c is maintained by hand and forwards the rest of the
+# api-ms-win-core-winrt-l1-1-0 contract to combase.dll.
+RoGetActivationFactory
+RoActivateInstance
+RoGetBufferMarshaler
+CreateDispatcherQueueController

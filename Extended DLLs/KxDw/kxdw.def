@@ -1,0 +1,5 @@
+LIBRARY KxDw
+EXPORTS
+	;; Same ordinal as the Windows 8.1 DWrite.dll.
+	;; dwrite.dll only exports DWriteCreateFactory, so there is nothing else to forward.
+	DWriteCreateFactory = Dwrtex_CreateFactory @1

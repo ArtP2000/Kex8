@@ -1,0 +1,8 @@
+LIBRARY KxTheme
+EXPORTS
+	;; Functions implemented by KxTheme. Keep this list in sync with
+	;; implemented.txt (which excludes them from forwards.c).
+	;; Every other uxtheme export is forwarded by forwards.c.
+
+	;; theme.c
+	OpenThemeDataForDpi

@@ -1,0 +1,115 @@
+# Functions implemented by KxBase itself (not forwarded to kernel32).
+# Keep this list in sync with kxbase.def. After changing it, regenerate
+# forwards.c with Tools\GenDefs.cmd.
+
+# thread.c (Windows 10 1607)
+GetThreadDescription
+QueueUserAPC2
+SetThreadDescription
+
+# thread.c (Windows 10 CPU sets)
+SetThreadSelectedCpuSets
+SetThreadSelectedCpuSetMasks
+GetThreadSelectedCpuSets
+GetThreadSelectedCpuSetMasks
+
+# cpuset.c
+GetSystemCpuSetInformation
+
+# wow64.c
+IsWow64Process2
+
+# time.c
+QueryInterruptTime
+QueryInterruptTimePrecise
+QueryUnbiasedInterruptTimePrecise
+
+# process.c
+SetProcessDefaultCpuSets
+SetProcessDefaultCpuSetMasks
+GetProcessDefaultCpuSets
+GetProcessDefaultCpuSetMasks
+
+# vmem.c
+VirtualAllocFromApp
+VirtualProtectFromApp
+OpenFileMappingFromApp
+MapViewOfFileNuma2
+UnmapViewOfFile2
+MapViewOfFile3
+MapViewOfFile3FromApp
+VirtualAlloc2
+
+# geo.c
+GetUserDefaultGeoName
+
+# context.c
+InitializeContext2
+
+# diskspace.c
+GetDiskSpaceInformationW
+GetDiskSpaceInformationA
+
+# handle.c
+CompareObjectHandles
+
+# Replacements of functions which Windows 8.1 has (Ext_<name>)
+
+# verspoof.c
+GetVersion
+GetVersionExA
+GetVersionExW
+VerifyVersionInfoA
+VerifyVersionInfoW
+
+# vmem.c
+VirtualAlloc
+VirtualAllocEx
+VirtualProtect
+VirtualProtectEx
+
+# process.c
+UpdateProcThreadAttribute
+DeleteProcThreadAttributeList
+
+# console.c
+WriteConsoleA
+WriteConsoleW
+WriteFile
+GetConsoleMode
+SetConsoleMode
+FreeConsole
+CreatePseudoConsole
+ResizePseudoConsole
+ClosePseudoConsole
+
+# misc.c
+GetTempPath2A
+GetTempPath2W
+AppPolicyGetProcessTerminationMethod
+AppPolicyGetWindowingModel
+AppPolicyGetThreadInitializationType
+IsApiSetImplemented
+
+# security.c
+DeriveCapabilitySidsFromName
+
+# process.c: replacements (Ext_<name>), the mitigation policies of Windows 10
+SetProcessMitigationPolicy
+GetProcessMitigationPolicy
+
+# misc.c: forwarded to advapi32 (not exports of kernel32 or kernelbase)
+RegSetKeyValueA
+RegSetKeyValueW
+RegDeleteKeyValueA
+RegDeleteKeyValueW
+IsUserCetAvailableInEnvironment
+IsEnclaveTypeSupported
+RegisterAppStateChangeNotification
+UnregisterAppStateChangeNotification
+GetFileInformationByName
+SetThreadInformation
+
+# veh.c
+AddVectoredExceptionHandler
+RemoveVectoredExceptionHandler

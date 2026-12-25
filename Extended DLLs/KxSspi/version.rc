@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Security Provider Router"
+#define KEX_ORIGINAL_NAME "KxSspi.dll"
+#include <Kex8.ver>

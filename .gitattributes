@@ -1,0 +1,21 @@
+# Normalize line endings: store LF in the repo, check out native on Windows.
+* text=auto
+
+# Scripts that should stay LF even on Windows checkout
+*.py   text eol=lf
+
+# VS solution/project files are conventionally CRLF
+*.sln     text eol=crlf
+*.vcxproj text eol=crlf
+*.props   text eol=crlf
+
+# cmd.exe misreads labels (call :Label, goto) in batch files with LF line endings
+*.cmd     text eol=crlf
+*.bat     text eol=crlf
+
+# Treat these as binary (never diff/merge or touch EOL)
+*.dll binary
+*.exe binary
+*.pdb binary
+*.lib binary
+*.ico binary

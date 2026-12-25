@@ -1,0 +1,44 @@
+//
+// The version resource of every Kex8 module. A .rc file defines the values
+// below and includes this file:
+//
+//   KEX_FILE_DESCRIPTION   what the module is
+//   KEX_ORIGINAL_NAME      its file name
+//   KEX_FILE_TYPE          VFT_APP for a program, VFT_DLL by default
+//
+
+#include <windows.h>
+#include "Kex8Version.h"
+
+#ifndef KEX_FILE_TYPE
+#  define KEX_FILE_TYPE VFT_DLL
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+	FILEVERSION KEX8_VERSION_FV
+	PRODUCTVERSION KEX8_VERSION_FV
+	FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+	FILEFLAGS 0
+	FILEOS VOS_NT_WINDOWS32
+	FILETYPE KEX_FILE_TYPE
+	FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904B0"
+		BEGIN
+			VALUE "CompanyName",		"Kex8"
+			VALUE "FileDescription",	KEX_FILE_DESCRIPTION
+			VALUE "FileVersion",		KEX8_VERSION_STR
+			VALUE "InternalName",		KEX_ORIGINAL_NAME
+			VALUE "OriginalFilename",	KEX_ORIGINAL_NAME
+			VALUE "ProductName",		"Kex8"
+			VALUE "ProductVersion",		KEX8_VERSION_STR
+		END
+	END
+
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x0409, 0x04B0
+	END
+END

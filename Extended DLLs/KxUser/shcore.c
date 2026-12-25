@@ -1,0 +1,7 @@
+#pragma comment (linker, "/EXPORT:GetProcessDpiAwareness=shcore.GetProcessDpiAwareness")
+#pragma comment (linker, "/EXPORT:SetProcessDpiAwareness=shcore.SetProcessDpiAwareness")
+#pragma comment (linker, "/EXPORT:GetDpiForMonitor=shcore.GetDpiForMonitor")
+#pragma comment (linker, "/EXPORT:GetScaleFactorForDevice=shcore.GetScaleFactorForDevice")
+#pragma comment (linker, "/EXPORT:GetScaleFactorForMonitor=shcore.GetScaleFactorForMonitor")
+#pragma comment (linker, "/EXPORT:GetProcessReference=shcore.GetProcessReference")
+#pragma comment (linker, "/EXPORT:SetProcessReference=shcore.SetProcessReference")

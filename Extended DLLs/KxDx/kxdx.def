@@ -1,0 +1,41 @@
+LIBRARY KxDx
+EXPORTS
+	;; dxgi.c
+	CreateDXGIFactory = Ext_CreateDXGIFactory
+	CreateDXGIFactory1 = Ext_CreateDXGIFactory1
+	CreateDXGIFactory2 = Ext_CreateDXGIFactory2
+	DXGIDeclareAdapterRemovalSupport = Ext_DXGIDeclareAdapterRemovalSupport
+
+	;; dx11.c
+	;; D3D11CreateDevice and D3D11CreateDeviceAndSwapChain replace d3d11.dll
+	;; exports; they are exported by forwards.c (generated). The d3d11 ordinals
+	;; are not kept: they would clash with the d2d1 ones below.
+	;; D3D11On12CreateDevice does not exist on Windows 8.1.
+	D3D11On12CreateDevice
+
+	;; dx12stub.c
+	;; These must be exported with the ordinals of the Windows 10 d3d12.dll:
+	;; many programs import d3d12.dll by ordinal.
+	D3D12CreateDevice								@101
+	D3D12CreateRootSignatureDeserializer			@107
+	D3D12CreateVersionedRootSignatureDeserializer	@108
+	D3D12EnableExperimentalFeatures					@110
+	D3D12GetDebugInterface							@102
+	D3D12GetInterface
+	D3D12SerializeRootSignature						@115
+	D3D12SerializeVersionedRootSignature			@116
+
+	;; d2d1 (Direct2D 1.3 on top of Windows 8.1's Direct2D 1.2, ported from
+	;; d2ex). Same ordinals as the Windows 8.1 d2d1.dll.
+	D2D1CreateFactory = D2ex_CreateFactory @1
+	D2D1MakeRotateMatrix = D2ex_MakeRotateMatrix @2
+	D2D1MakeSkewMatrix = D2ex_MakeSkewMatrix @3
+	D2D1IsMatrixInvertible = D2ex_IsMatrixInvertible @4
+	D2D1InvertMatrix = D2ex_InvertMatrix @5
+	D2D1ConvertColorSpace = D2ex_ConvertColorSpace @6
+	D2D1CreateDevice = D2ex_CreateDevice @7
+	D2D1CreateDeviceContext = D2ex_CreateDeviceContext @8
+	D2D1SinCos = D2ex_SinCos @9
+	D2D1Tan = D2ex_Tan @10
+	D2D1Vec3Length = D2ex_Vec3Length @11
+	D2D1ComputeMaximumScaleFactor = D2ex_ComputeMaximumScaleFactor @12

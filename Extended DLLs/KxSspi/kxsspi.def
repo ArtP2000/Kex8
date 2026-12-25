@@ -1,0 +1,3 @@
+LIBRARY KxSspi
+EXPORTS
+	;; Everything is exported by forwards.c, with the ordinals of secur32.dll.

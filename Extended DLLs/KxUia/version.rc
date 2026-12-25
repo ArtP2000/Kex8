@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended UI Automation API"
+#define KEX_ORIGINAL_NAME "KxUia.dll"
+#include <Kex8.ver>

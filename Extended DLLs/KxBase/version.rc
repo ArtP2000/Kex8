@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended Kernel API"
+#define KEX_ORIGINAL_NAME "KxBase.dll"
+#include <Kex8.ver>

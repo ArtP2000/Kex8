@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Extended Visual Styles API"
+#define KEX_ORIGINAL_NAME "KxTheme.dll"
+#include <Kex8.ver>

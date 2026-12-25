@@ -1,0 +1,76 @@
+LIBRARY KxBase
+EXPORTS
+	;; Functions implemented by KxBase. Keep this list in sync with
+	;; implemented.txt (which excludes them from forwards.c).
+	;; Every other kernel32 export is forwarded by forwards.c.
+
+	;; thread.c
+	GetThreadDescription
+	QueueUserAPC2
+	SetThreadDescription
+	SetThreadSelectedCpuSets
+	SetThreadSelectedCpuSetMasks
+	GetThreadSelectedCpuSets
+	GetThreadSelectedCpuSetMasks
+
+	;; cpuset.c
+	GetSystemCpuSetInformation
+
+	;; wow64.c
+	IsWow64Process2
+
+	;; time.c
+	QueryInterruptTime
+	QueryInterruptTimePrecise
+	QueryUnbiasedInterruptTimePrecise
+
+	;; process.c
+	SetProcessDefaultCpuSets
+	SetProcessDefaultCpuSetMasks
+	GetProcessDefaultCpuSets
+	GetProcessDefaultCpuSetMasks
+
+	;; vmem.c
+	VirtualAllocFromApp
+	VirtualProtectFromApp
+	OpenFileMappingFromApp
+	MapViewOfFileNuma2
+	UnmapViewOfFile2
+	MapViewOfFile3
+	MapViewOfFile3FromApp
+	VirtualAlloc2
+
+	;; geo.c
+	GetUserDefaultGeoName
+
+	;; context.c
+	InitializeContext2
+
+	;; diskspace.c
+	GetDiskSpaceInformationW
+	GetDiskSpaceInformationA
+
+	;; handle.c
+	CompareObjectHandles
+
+	;; console.c
+	CreatePseudoConsole
+	ResizePseudoConsole
+	ClosePseudoConsole
+
+	;; security.c
+	DeriveCapabilitySidsFromName
+
+	;; misc.c
+	GetTempPath2A
+	GetTempPath2W
+	KxD12VerifyVersion
+	AppPolicyGetProcessTerminationMethod
+	AppPolicyGetWindowingModel
+	AppPolicyGetThreadInitializationType
+	IsApiSetImplemented
+	IsUserCetAvailableInEnvironment
+	IsEnclaveTypeSupported
+	RegisterAppStateChangeNotification
+	UnregisterAppStateChangeNotification
+	GetFileInformationByName
