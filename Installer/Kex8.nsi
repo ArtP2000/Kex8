@@ -17,6 +17,10 @@
 
 Unicode true
 RequestExecutionLevel admin
+SetCompressor lzma
+ManifestDPIAware true
+
+Target amd64-unicode
 
 !include "x64.nsh"
 !include "LogicLib.nsh"
@@ -244,6 +248,8 @@ FunctionEnd
 !insertmacro MoveAsideFunctions "un."
 
 Section "Install" SEC01
+	w7tbp::Start /NOUNLOAD
+	
 	SetShellVarContext all
 	SetRegView 64
 
@@ -541,6 +547,8 @@ Function un.RemoveKex8Ifeo
 FunctionEnd
 
 Section "Uninstall"
+	w7tbp::Start /NOUNLOAD
+	
 	SetShellVarContext all
 	SetRegView 64
 
