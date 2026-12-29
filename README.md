@@ -57,7 +57,7 @@ Firefox 162.0.2 (64-bit) running with Kex8.
 
 ## Build from source
 
-Install the MSVC v142 C++ toolset (Visual Studio 2019 or compatible Build Tools), the Windows 8.1 SDK, and the Windows 10 SDK 10.0.19041.0. Install NSIS 3 to package the installer.
+Install the MSVC v142 C++ toolset (Visual Studio 2019 or compatible Build Tools), the Windows 8.1 SDK, and the Windows 10 SDK 10.0.19041.0. Install [negruțiu's fork of NSIS 3](https://github.com/negrutiu/nsis/) to package the installer.
 
 From a Command Prompt at the repository root, run
 
