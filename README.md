@@ -29,6 +29,7 @@ To uninstall Kex8, close applications that use it and remove **Kex8** from **Con
 - Per-application Windows version reporting, DirectWrite settings, and control over whether child processes inherit Kex8.
 - TLS 1.3 for supported Schannel client applications, ICU for compatible Qt applications, and DirectWrite Core.
 - Experimental Direct3D 12 support for x64 applications using a separately installed D3D12 On 7 runtime. See the [runtime setup instructions](Installer/D3D12On7.txt).
+- Per-application VKD3D-Proton and DXVK, using a separately supplied DLL set. See the [VKD3D folder instructions](Installer/VKD3D.txt).
 - Vulkan DLL imports and lookups use the loader selected by Windows, including loaders shipped with applications. KxVulkan provides optional runtime command resolution for a caller-supplied Vulkan loader.
 - Loader diagnostics, crash logs, and an import checker.
 
@@ -88,6 +89,8 @@ Callers using KxVulkan explicitly can use [kxvulkan.h](Extended%20DLLs/KxVulkan/
 `KxVulkanResolveInstanceCommand` and `KxVulkanResolveDeviceCommand` also accept flags for the core and KHR command paths available to the caller. After a failed native lookup, they can try the equivalent name for physical-device properties queries or dynamic rendering. Set the flags from the API version and extensions used to create the handles. The dynamic rendering flags also require that the feature was enabled on the device.
 
 Run `Tools\GenDefs.cmd Vulkan` to regenerate KxVulkan's compatibility forwarders from `System32\vulkan-1.dll` and `SysWOW64\vulkan-1.dll`. These exports serve existing callers that load KxVulkan by name. Ordinary Vulkan imports and runtime command resolution work independently of that list.
+
+The [optional Synchronization2 build](Extended%20DLLs/KxVulkan/Synchronization2/README.md) supplies the Khronos `VK_KHR_synchronization2` layer. When the installer includes it, open **Advanced options** on the Kex8 tab for the application's EXE and select **Enable Vulkan Synchronization2**. Apply the settings and restart the application.
 
 ## Credits and third-party notices
 

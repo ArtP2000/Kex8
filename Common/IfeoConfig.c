@@ -380,6 +380,60 @@ BOOL IfeoProgramCanUseD3D12(
 	return (!GetBinaryTypeW(Program, &Type) || Type == SCS_64BIT_BINARY);
 }
 
+STATIC BOOL ReadIfeoSwitch(
+	IN	PCWSTR	Program,
+	IN	PCWSTR	ValueName)
+{
+	CONST REGSAM Views[] = { KEY_WOW64_64KEY, KEY_WOW64_32KEY };
+	ULONG Index;
+
+	for (Index = 0; Index < ARRAYSIZE(Views); ++Index) {
+		HKEY Key = OpenIfeoKey(Program, Views[Index], KEY_READ, FALSE);
+		DWORD Value;
+		BOOL Found;
+
+		if (!Key) {
+			continue;
+		}
+
+		Found = ReadDwordValue(Key, ValueName, &Value);
+		RegCloseKey(Key);
+		if (Found) {
+			return Value != 0;
+		}
+	}
+
+	return FALSE;
+}
+
+BOOL IfeoReadEnableVulkanSync2(IN PCWSTR Program)
+{
+	return ReadIfeoSwitch(Program, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
+}
+
+BOOL IfeoReadEnableVkd3d(IN PCWSTR Program)
+{
+	return ReadIfeoSwitch(Program, KEX8_IFEO_ENABLE_VKD3D);
+}
+
+BOOL IfeoProgramCanUseVulkanSync2(
+	IN	PCWSTR	Program)
+{
+	PCWSTR Extension = wcsrchr(BaseNameOf(Program), L'.');
+	HKEY Key;
+	DWORD Value;
+	BOOL Found;
+
+	if (Extension == NULL || _wcsicmp(Extension, L".exe") != 0 ||
+		RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Kex8", 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &Key) != ERROR_SUCCESS) {
+		return FALSE;
+	}
+
+	Found = ReadDwordValue(Key, KEX8_REGVALUE_VULKAN_SYNC2, &Value);
+	RegCloseKey(Key);
+	return Found && Value != 0;
+}
+
 //
 // The Wanted-th file of this program which has Kex8 enabled by its full path.
 //
@@ -596,7 +650,9 @@ BOOL IfeoWriteEnabledState(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
-	IN	LONG	EnableD3D12)
+	IN	LONG	EnableD3D12,
+	IN	LONG	EnableVulkanSync2,
+	IN	LONG	EnableVkd3d)
 {
 	REGSAM Views[2];
 	ULONG Index;
@@ -702,11 +758,29 @@ BOOL IfeoWriteEnabledState(
 				}
 			}
 
-			if (EnableD3D12 == 0) {
+			if (EnableD3D12 == 0 || EnableVkd3d > 0) {
 				RegDeleteValueW(Key, IFEO_ENABLE_D3D12);
 			} else if (EnableD3D12 > 0) {
 				Value = 1;
 				if (RegSetValueExW(Key, IFEO_ENABLE_D3D12, 0, REG_DWORD, (const BYTE *) &Value, sizeof(Value)) != ERROR_SUCCESS) {
+					Success = FALSE;
+				}
+			}
+
+			if (EnableVulkanSync2 == 0) {
+				RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
+			} else if (EnableVulkanSync2 > 0) {
+				Value = 1;
+				if (RegSetValueExW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2, 0, REG_DWORD, (const BYTE *) &Value, sizeof(Value)) != ERROR_SUCCESS) {
+					Success = FALSE;
+				}
+			}
+
+			if (EnableVkd3d == 0 || (EnableVkd3d < 0 && EnableD3D12 > 0)) {
+				RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VKD3D);
+			} else if (EnableVkd3d > 0) {
+				Value = 1;
+				if (RegSetValueExW(Key, KEX8_IFEO_ENABLE_VKD3D, 0, REG_DWORD, (const BYTE *) &Value, sizeof(Value)) != ERROR_SUCCESS) {
 					Success = FALSE;
 				}
 			}
@@ -743,6 +817,8 @@ BOOL IfeoWriteEnabledState(
 			RegDeleteValueW(Key, IFEO_DISABLE_TLS13);
 			RegDeleteValueW(Key, IFEO_DISABLE_FOR_CHILD);
 			RegDeleteValueW(Key, IFEO_ENABLE_D3D12);
+			RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
+			RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VKD3D);
 		}
 
 		RegCloseKey(Key);
@@ -758,11 +834,13 @@ BOOL IfeoApplyToFile(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
-	IN	LONG	EnableD3D12)
+	IN	LONG	EnableD3D12,
+	IN	LONG	EnableVulkanSync2,
+	IN	LONG	EnableVkd3d)
 {
-	BOOL Success = IfeoWriteEnabledState(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12);
+	BOOL Success = IfeoWriteEnabledState(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d);
 
-	return IfeoWriteEnabledState(BaseNameOf(FullPath), FALSE, FALSE, NULL, -1, -1, -1) && Success;
+	return IfeoWriteEnabledState(BaseNameOf(FullPath), FALSE, FALSE, NULL, -1, -1, -1, -1, -1) && Success;
 }
 
 BOOL IfeoElevationRequired(

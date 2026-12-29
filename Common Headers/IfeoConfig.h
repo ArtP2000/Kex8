@@ -55,6 +55,15 @@ BOOL IfeoReadDisableForChild(
 BOOL IfeoReadEnableD3D12(
 	IN	PCWSTR	Program);
 
+BOOL IfeoReadEnableVkd3d(
+	IN	PCWSTR	Program);
+
+BOOL IfeoReadEnableVulkanSync2(
+	IN	PCWSTR	Program);
+
+BOOL IfeoProgramCanUseVulkanSync2(
+	IN	PCWSTR	Program);
+
 //
 // D3D12 On 7 is 64-bit only. A program given by name alone could be either.
 //
@@ -86,7 +95,9 @@ BOOL IfeoWriteEnabledState(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
-	IN	LONG	EnableD3D12);
+	IN	LONG	EnableD3D12,
+	IN	LONG	EnableVulkanSync2,
+	IN	LONG	EnableVkd3d);
 
 //
 // Whether this one file has an entry of its own.
@@ -105,7 +116,9 @@ BOOL IfeoApplyToFile(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
-	IN	LONG	EnableD3D12);
+	IN	LONG	EnableD3D12,
+	IN	LONG	EnableVulkanSync2,
+	IN	LONG	EnableVkd3d);
 
 //
 // Returns TRUE if the current process cannot write to IFEO and therefore

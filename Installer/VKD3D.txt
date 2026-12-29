@@ -1,0 +1,13 @@
+VKD3D-Proton + DXVK
+
+Put the 64-bit d3d12.dll from VKD3D-Proton and the matching 64-bit dxgi.dll
+from DXVK in this folder. For 32-bit programs, put both 32-bit DLLs in the
+x86 subfolder. If your VKD3D-Proton release ships d3d12core.dll, keep it
+next to its d3d12.dll.
+
+Open the EXE's properties, select the Kex8 tab, then open Advanced options
+and select Enable VKD3D + DXVK for this application. This replaces the
+D3D12On7 option for that EXE. Vulkan Synchronization2 can also be enabled.
+
+Use matching builds that support the installed driver and Windows version.
+Kex8 does not include either project or upgrade the driver's Vulkan support.

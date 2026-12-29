@@ -46,6 +46,11 @@ OutFile "${OUTFILE}"
 !define BUILD64 "..\Build\x64\Release"
 !define BUILD32 "..\Build\Win32\Release"
 !define PREBUILT "..\Prebuilt DLLs"
+!define VULKAN_EXPLICIT_LAYERS "SOFTWARE\Khronos\Vulkan\ExplicitLayers"
+!define SYNC2_DLL "VkLayer_khronos_synchronization2.dll"
+!define SYNC2_JSON "VkLayer_khronos_synchronization2.json"
+!define SYNC2_BUILD64 "..\Build\VulkanSync2\x64\layer\Release"
+!define SYNC2_BUILD32 "..\Build\VulkanSync2\x86\layer\Release"
 
 ; The name which older versions registered the property sheet handler under.
 ; VxKex uses the same name, so the key is only ours if it holds our CLSID.
@@ -280,6 +285,12 @@ Section "Install" SEC01
 	Call MoveAsideFile
 	StrCpy $1 "$INSTDIR\Kex32"
 	Call MoveAsideDlls
+!ifdef VULKAN_SYNC2
+	StrCpy $1 "$INSTDIR\Kex64\Synchronization2"
+	Call MoveAsideDlls
+	StrCpy $1 "$INSTDIR\Kex32\Synchronization2"
+	Call MoveAsideDlls
+!endif
 	StrCpy $1 "$INSTDIR"
 	Call MoveAsideDlls
 	Delete "$INSTDIR\Kex8Cfg.exe.old*"
@@ -373,6 +384,47 @@ Section "Install" SEC01
 	; ------------------------------------------------------------------
 
 	WriteRegStr HKLM "SOFTWARE\Kex8" "KexDir" "$INSTDIR"
+
+	; The user supplies the graphics DLLs. The private names keep the loader's
+	; static import lookup separate from the system and application-local DXGI.
+	!macro Vkd3dLink Architecture Alias Target
+		System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\${Architecture}\${Alias}.dll") i.r0'
+		${If} $0 == -1
+			System::Call 'kernel32::CreateSymbolicLinkW(w "$INSTDIR\${Architecture}\${Alias}.dll", w "..\VKD3D\${Target}.dll", i 0) i.r0'
+			${If} $0 == 0
+				DetailPrint "Could not create ${Architecture}\${Alias}.dll for VKD3D + DXVK."
+			${EndIf}
+		${EndIf}
+	!macroend
+	!insertmacro Vkd3dLink "Kex64" "vkd3d" "d3d12"
+	!insertmacro Vkd3dLink "Kex64" "vkgi" "dxgi"
+	!insertmacro Vkd3dLink "Kex64" "vkd3dcore" "d3d12core"
+	!insertmacro Vkd3dLink "Kex32" "vkd3d" "x86\d3d12"
+	!insertmacro Vkd3dLink "Kex32" "vkgi" "x86\dxgi"
+	!insertmacro Vkd3dLink "Kex32" "vkd3dcore" "x86\d3d12core"
+	SetOutPath "$INSTDIR\VKD3D"
+	File /oname=README.txt "VKD3D.txt"
+	CreateDirectory "$INSTDIR\VKD3D\x86"
+
+!ifdef VULKAN_SYNC2
+	; The loader discovers these as explicit layers. Kex8 requests the layer
+	; when Synchronization2 is enabled for the application.
+	SetOutPath "$INSTDIR\Kex64\Synchronization2"
+	File "${SYNC2_BUILD64}\${SYNC2_DLL}"
+	File "${SYNC2_BUILD64}\${SYNC2_JSON}"
+	WriteRegDWORD HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex64\Synchronization2\${SYNC2_JSON}" 0
+
+	SetOutPath "$INSTDIR\Kex32\Synchronization2"
+	File "${SYNC2_BUILD32}\${SYNC2_DLL}"
+	File "${SYNC2_BUILD32}\${SYNC2_JSON}"
+	SetRegView 32
+	WriteRegDWORD HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex32\Synchronization2\${SYNC2_JSON}" 0
+	SetRegView 64
+
+	SetOutPath "$INSTDIR\Licenses\Synchronization2"
+	File /r "${SYNC2_BUILD64}\licenses\*.*"
+	WriteRegDWORD HKLM "SOFTWARE\Kex8" "VulkanSync2Installed" 1
+!endif
 
 	; The list of trusted roots for TLS 1.3, which schannex.dll finds by its own path.
 	SetOutPath "$INSTDIR"
@@ -504,6 +556,8 @@ Function un.RemoveKex8Ifeo
 			DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$1" "KEX_DisableForChild"
 			DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$1" "KEX_DisableTls13"
 			DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$1" "KEX_EnableD3D12"
+			DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$1" "KEX_EnableVulkanSync2"
+			DeleteRegValue HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$1" "KEX_EnableVkd3d"
 			StrCpy $6 1
 		${EndIf}
 
@@ -597,6 +651,10 @@ Section "Uninstall"
 	${EndIf}
 
 	; Core registry keys.
+	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex64\Synchronization2\${SYNC2_JSON}"
+	SetRegView 32
+	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex32\Synchronization2\${SYNC2_JSON}"
+	SetRegView 64
 	DeleteRegKey HKLM "SOFTWARE\Kex8"
 	DeleteRegKey HKLM "${UNINST_KEY}"
 
@@ -626,6 +684,10 @@ Section "Uninstall"
 	Call un.MoveAsideFile
 	StrCpy $1 "$INSTDIR\Kex32"
 	Call un.MoveAsideDlls
+	StrCpy $1 "$INSTDIR\Kex64\Synchronization2"
+	Call un.MoveAsideDlls
+	StrCpy $1 "$INSTDIR\Kex32\Synchronization2"
+	Call un.MoveAsideDlls
 	StrCpy $1 "$INSTDIR"
 	Call un.MoveAsideDlls
 	StrCpy $0 "$INSTDIR\Kex8Cfg.exe"
@@ -640,6 +702,9 @@ Section "Uninstall"
 	Delete /REBOOTOK "$INSTDIR\icudt72l.dat"
 	Delete "$INSTDIR\ICU-LICENSE.txt"
 	RMDir /r /REBOOTOK "$INSTDIR\D3D12On7"
+	Delete "$INSTDIR\VKD3D\README.txt"
+	RMDir "$INSTDIR\VKD3D\x86"
+	RMDir "$INSTDIR\VKD3D"
 	RMDir /r /REBOOTOK "$INSTDIR\Licenses"
 	Delete "$INSTDIR\unins00.exe"
 	RMDir /REBOOTOK "$INSTDIR"

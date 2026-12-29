@@ -86,7 +86,7 @@ C_ASSERT(ARRAYSIZE(DllRedirects) <= 32);
 // Every extended DLL which dynimp.c loads is named by an entry of the tables
 // above or by one of the API set families, so this many slots are always enough.
 //
-C_ASSERT(ARRAYSIZE(DllRedirects) + ARRAYSIZE(FallbackRedirects) + 2 <= KEX_EXTENDED_DLL_CACHE_SIZE);
+C_ASSERT(ARRAYSIZE(DllRedirects) + ARRAYSIZE(FallbackRedirects) + 2 + 3 <= KEX_EXTENDED_DLL_CACHE_SIZE);
 
 //
 // What of a mapped image may be read. The kernel maps a section without any of
@@ -354,6 +354,13 @@ STATIC PCSTR KexpGetImportNameRewrite(
 	*OnlyIfImports = NULL;
 	Host[0] = '\0';
 
+	{
+		PCSTR Vkd3d = KexLookupVkd3dDll(Name, CompareLength);
+		if (Vkd3d != NULL) {
+			return Vkd3d;
+		}
+	}
+
 	for (Index = 0; Index < ARRAYSIZE(DllRedirects); ++Index) {
 		if (KexStringLengthA(DllRedirects[Index].From) == CompareLength &&
 			KexEqualNoCaseA_N(Name, DllRedirects[Index].From, CompareLength)) {
@@ -389,6 +396,10 @@ STATIC VOID KexpNoteExtendedDllNeeded(
 			return;
 		}
 	}
+
+	if (KexData.EnableVkd3d) {
+		KexNoteVkd3dDllNeeded(ExtendedName);
+	}
 }
 
 //
@@ -398,6 +409,9 @@ STATIC VOID KexpNoteExtendedDllNeeded(
 PCSTR KexNextNeededExtendedDll(
 	IN OUT	PULONG	Index)
 {
+	ULONG Vkd3dIndex;
+	PCSTR Vkd3d;
+
 	while (*Index < ARRAYSIZE(DllRedirects)) {
 		ULONG Current;
 
@@ -408,7 +422,10 @@ PCSTR KexNextNeededExtendedDll(
 		}
 	}
 
-	return NULL;
+	Vkd3dIndex = *Index - ARRAYSIZE(DllRedirects);
+	Vkd3d = KexNextNeededVkd3dDll(&Vkd3dIndex);
+	*Index = ARRAYSIZE(DllRedirects) + Vkd3dIndex;
+	return Vkd3d;
 }
 
 //
@@ -727,6 +744,10 @@ PCSTR KexLookupFallbackDll(
 {
 	ULONG Index;
 	ULONG PrefixLength;
+
+	if (KexLookupVkd3dDll(Name, Length) != NULL) {
+		return NULL;
+	}
 
 	if (Length > 4 && KexEqualNoCaseA_N(&Name[Length - 4], ".dll", 4)) {
 		Length -= 4;

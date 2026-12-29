@@ -58,13 +58,16 @@
     <ClCompile Include="gui.c" />
     <ClCompile Include="check.c" />
     <ClCompile Include="..\Common\IfeoConfig.c" />
+    <ClCompile Include="..\Common\AdvancedOptions.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="resource.h" />
     <ClInclude Include="..\Common Headers\IfeoConfig.h" />
+    <ClInclude Include="..\Common Headers\AdvancedOptions.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Kex8Cfg.rc" />
+    <None Include="..\Common\AdvancedOptions.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

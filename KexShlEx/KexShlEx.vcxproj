@@ -66,14 +66,17 @@
     <ClCompile Include="propsheet.c" />
     <ClCompile Include="shlext.c" />
     <ClCompile Include="..\Common\IfeoConfig.c" />
+    <ClCompile Include="..\Common\AdvancedOptions.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="KexShlEx.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="..\Common Headers\IfeoConfig.h" />
+    <ClInclude Include="..\Common Headers\AdvancedOptions.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="KexShlEx.rc" />
+    <None Include="..\Common\AdvancedOptions.rc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="KexShlEx.def" />

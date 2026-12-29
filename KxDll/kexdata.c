@@ -341,6 +341,23 @@ STATIC VOID KexpReadIfeoOptions(
 		sizeof(KexData.DisableForChild),
 		NULL);
 
+	if (OwnEntry) {
+		LdrQueryImageFileKeyOption(
+			KeyHandle,
+			KEX8_IFEO_ENABLE_VULKAN_SYNC2,
+			REG_DWORD,
+			&KexData.EnableVulkanSync2,
+			sizeof(KexData.EnableVulkanSync2),
+			NULL);
+		LdrQueryImageFileKeyOption(
+			KeyHandle,
+			KEX8_IFEO_ENABLE_VKD3D,
+			REG_DWORD,
+			&KexData.EnableVkd3d,
+			sizeof(KexData.EnableVkd3d),
+			NULL);
+	}
+
 	// The entry which Kex8Svc made for a program started elevated (elevate.c).
 	LdrQueryImageFileKeyOption(
 		KeyHandle,

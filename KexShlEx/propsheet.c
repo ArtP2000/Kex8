@@ -12,6 +12,7 @@
 
 #include "KexShlEx.h"
 #include "resource.h"
+#include "AdvancedOptions.h"
 
 STATIC PCWSTR CONST WinVerNames[] = { L"Real version", L"Windows 7", L"Windows 8", L"Windows 8.1", L"Windows 10", L"Windows 11" };
 
@@ -19,6 +20,7 @@ typedef struct {
 	KEXSHLEX	*Object;
 	BOOL		SettingsChanged;
 	HFONT		TitleFont;
+	KEX_ADVANCED_OPTIONS Advanced;
 } PROPSHEETDATA;
 
 STATIC VOID UpdateNote(
@@ -81,14 +83,16 @@ INT_PTR CALLBACK ShlExDialogProc(
 
 		IfeoReadEnabledState(Program, &Enabled, &Verbose);
 		IfeoReadDWriteMode(Program, DWriteMode, ARRAYSIZE(DWriteMode));
+		if (Data != NULL) {
+			KexReadAdvancedOptions(Program, &Data->Advanced);
+		}
 
 		CheckDlgButton(Window, IDC_ENABLE_KEX8, Enabled ? BST_CHECKED : BST_UNCHECKED);
 		CheckDlgButton(Window, IDC_VERBOSE, Verbose ? BST_CHECKED : BST_UNCHECKED);
 		CheckDlgButton(Window, IDC_NOCHILD, IfeoReadDisableForChild(Program) ? BST_CHECKED : BST_UNCHECKED);
 		EnableWindow(GetDlgItem(Window, IDC_VERBOSE), Enabled);
 		EnableWindow(GetDlgItem(Window, IDC_NOCHILD), Enabled);
-		CheckDlgButton(Window, IDC_D3D12, IfeoReadEnableD3D12(Program) ? BST_CHECKED : BST_UNCHECKED);
-		EnableWindow(GetDlgItem(Window, IDC_D3D12), Enabled && IfeoProgramCanUseD3D12(Object->ExeFullPath));
+		EnableWindow(GetDlgItem(Window, IDC_ADVANCED_OPTIONS), Enabled && Data != NULL);
 
 		// DirectWrite mode combo: 0 = Auto, 1 = Native, 2 = DWriteCore.
 		Combo = GetDlgItem(Window, IDC_DWMODE);
@@ -136,15 +140,22 @@ INT_PTR CALLBACK ShlExDialogProc(
 			BOOL Enabled = (IsDlgButtonChecked(Window, IDC_ENABLE_KEX8) == BST_CHECKED);
 			EnableWindow(GetDlgItem(Window, IDC_VERBOSE), Enabled);
 			EnableWindow(GetDlgItem(Window, IDC_NOCHILD), Enabled);
-			EnableWindow(GetDlgItem(Window, IDC_D3D12), Enabled && Data != NULL && IfeoProgramCanUseD3D12(Data->Object->ExeFullPath));
+			EnableWindow(GetDlgItem(Window, IDC_ADVANCED_OPTIONS), Enabled && Data != NULL);
 			EnableWindow(GetDlgItem(Window, IDC_DWMODE), Enabled);
 			EnableWindow(GetDlgItem(Window, IDC_WINVER), Enabled);
+		}
+
+		if (LOWORD(WParam) == IDC_ADVANCED_OPTIONS) {
+			if (Data != NULL && KexEditAdvancedOptions(g_hModule, Window, Data->Object->ExeFullPath, &Data->Advanced)) {
+				Data->SettingsChanged = TRUE;
+				PropSheet_Changed(GetParent(Window), Window);
+			}
+			return TRUE;
 		}
 
 		if (LOWORD(WParam) == IDC_ENABLE_KEX8 ||
 			LOWORD(WParam) == IDC_VERBOSE ||
 			LOWORD(WParam) == IDC_NOCHILD ||
-			LOWORD(WParam) == IDC_D3D12 ||
 			((LOWORD(WParam) == IDC_DWMODE || LOWORD(WParam) == IDC_WINVER) && HIWORD(WParam) == CBN_SELCHANGE)) {
 
 			if (Data != NULL) {
@@ -168,8 +179,9 @@ INT_PTR CALLBACK ShlExDialogProc(
 
 			if (!ShlExApplyEnabledState(Data->Object->ExeFullPath, Enabled, Verbose, DWriteMode, WinVerSpoof,
 										IsDlgButtonChecked(Window, IDC_NOCHILD) == BST_CHECKED,
-										IsDlgButtonChecked(Window, IDC_D3D12) == BST_CHECKED &&
-											IfeoProgramCanUseD3D12(Data->Object->ExeFullPath))) {
+									Data->Advanced.EnableD3D12 &&
+										IfeoProgramCanUseD3D12(Data->Object->ExeFullPath),
+									Data->Advanced.EnableVulkanSync2, Data->Advanced.EnableVkd3d)) {
 				MessageBoxW(Window,
 					L"Could not write the Kex8 settings.\n\n"
 					L"The Kex8 elevation task may be missing, or the User Account\n"

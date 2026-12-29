@@ -11,7 +11,7 @@
 #define IDC_NOTE			114
 #define IDC_WINVER			115
 #define IDC_NOCHILD			116
-#define IDC_D3D12			117
+#define IDC_ADVANCED_OPTIONS	117
 #define IDC_STATIC			(-1)
 
 #endif

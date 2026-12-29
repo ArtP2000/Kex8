@@ -722,6 +722,7 @@ STATIC BOOL KexpCreateProcessCommonW(
 
 	if (lpEnvironment == NULL) {
 		ChildEnvironment = KexpEnvironmentForChild();
+		KexRemoveVulkanSync2FromChildEnvironment(&ChildEnvironment);
 	}
 
 	Success = CreateProcessInternalWEngine(
@@ -1191,6 +1192,7 @@ STATIC NTSTATUS KexpInstallHook(
 	KexLogVerbose("Propagation hooks installed\n");
 
 	PropagationInstalled = TRUE;
+	KexEnableVulkanSync2ForProcess();
 	return STATUS_SUCCESS;
 }
 

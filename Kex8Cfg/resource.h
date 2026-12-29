@@ -18,7 +18,7 @@
 #define IDC_DWMODE		132
 #define IDC_WINVER		133
 #define IDC_NOCHILD		134
-#define IDC_D3D12		135
+#define IDC_ADVANCED_OPTIONS	135
 
 #define IDC_HEADERICON		140
 #define IDC_TITLE		141

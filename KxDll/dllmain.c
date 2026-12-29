@@ -158,6 +158,7 @@ STATIC VOID KexInitialize(
 	//    KexAddKex3264DirToSearchPath makes the update idempotent.
 	//
 
+	KexInitializeVkd3d();
 	Status = KexAddKex3264DirToSearchPath(FALSE);
 
 	if (!NT_SUCCESS(Status)) {

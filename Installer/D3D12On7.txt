@@ -1,5 +1,7 @@
 D3D12 for 64-bit programs ("Enable D3D12On7 for this program")
 
+Open "Advanced options" on the Kex8 tab in the EXE's properties to enable it.
+
 Kex8 does not include the D3D12 runtime. Get the NuGet package
 Microsoft.Direct3D.D3D12On7 from Microsoft, open it as a ZIP file, and put two
 files from bin\x64 into this folder:

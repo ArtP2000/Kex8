@@ -3,7 +3,7 @@
 
 IDI_KEX8 ICON "..\\Kex8Cfg\\Kex8Cfg.ico"
 
-IDD_KEX8_PROPSHEET DIALOGEX 0, 0, 227, 228
+IDD_KEX8_PROPSHEET DIALOGEX 0, 0, 227, 230
 STYLE DS_SETFONT | WS_CHILD | WS_CAPTION
 CAPTION "Kex8"
 FONT 9, "Segoe UI", 400, 0, 0x1
@@ -13,16 +13,18 @@ BEGIN
 	LTEXT "Lets a program written for newer versions of Windows run on Windows 8.1.", IDC_STATIC, 36, 18, 184, 18
 	GROUPBOX "Compatibility", IDC_STATIC, 7, 42, 213, 30
 	AUTOCHECKBOX "&Enable Kex8 for this program", IDC_ENABLE_KEX8, 14, 55, 199, 10
-	GROUPBOX "Options", IDC_STATIC, 7, 78, 213, 98
+	GROUPBOX "Options", IDC_STATIC, 7, 78, 213, 100
 	LTEXT "&DirectWrite mode:", IDC_STATIC, 14, 95, 66, 10
 	COMBOBOX IDC_DWMODE, 84, 92, 129, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 	LTEXT "&Windows version:", IDC_STATIC, 14, 113, 66, 10
 	COMBOBOX IDC_WINVER, 84, 110, 129, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 	AUTOCHECKBOX "Enable &verbose logging", IDC_VERBOSE, 14, 131, 199, 10
 	AUTOCHECKBOX "Disable for &child processes", IDC_NOCHILD, 14, 144, 199, 10
-	AUTOCHECKBOX "Enable D3D12On&7 for this program", IDC_D3D12, 14, 157, 199, 10
-	LTEXT "", IDC_NOTE, 7, 184, 213, 34, SS_NOPREFIX
+	PUSHBUTTON "&Advanced options...", IDC_ADVANCED_OPTIONS, 14, 157, 96, 15
+	LTEXT "", IDC_NOTE, 7, 186, 213, 34, SS_NOPREFIX
 END
+
+#include "../Common/AdvancedOptions.rc"
 
 #ifdef KEXSHLEX_32
 #  define KEX_ORIGINAL_NAME "KexShl32.dll"

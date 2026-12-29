@@ -84,7 +84,9 @@ BOOL ShlExApplyEnabledState(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	BOOL	DisableForChild,
-	IN	BOOL	EnableD3D12);
+	IN	BOOL	EnableD3D12,
+	IN	BOOL	EnableVulkanSync2,
+	IN	BOOL	EnableVkd3d);
 
 HRESULT ShlExRegisterServer(
 	VOID);

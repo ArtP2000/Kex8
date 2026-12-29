@@ -25,6 +25,7 @@
 
 #include "resource.h"
 #include "IfeoConfig.h"
+#include "AdvancedOptions.h"
 
 #ifndef STATIC
 #  define STATIC static
@@ -47,6 +48,11 @@ STATIC POINT g_MinimumSize;
 //
 STATIC WCHAR (*g_AppNames)[MAX_PATH];
 STATIC ULONG g_AppCount;
+
+typedef struct _PROPERTIES_DATA {
+	PCWSTR AppName;
+	KEX_ADVANCED_OPTIONS Advanced;
+} PROPERTIES_DATA;
 
 STATIC INT_PTR CALLBACK PropertiesDialogProc(HWND, UINT, WPARAM, LPARAM);
 
@@ -332,9 +338,11 @@ STATIC VOID WriteState(
 	IN	PCWSTR	DWriteMode,
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
-	IN	LONG	EnableD3D12)
+	IN	LONG	EnableD3D12,
+	IN	LONG	EnableVulkanSync2,
+	IN	LONG	EnableVkd3d)
 {
-	if (!IfeoWriteEnabledState(AppName, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12)) {
+	if (!IfeoWriteEnabledState(AppName, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d)) {
 		MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 	}
 }
@@ -375,8 +383,10 @@ STATIC VOID LocateSelected(IN HWND Window)
 	IfeoReadEnabledState(AppName, &Enabled, &Verbose);
 	IfeoReadDWriteMode(AppName, DWriteMode, ARRAYSIZE(DWriteMode));
 
-	if (IfeoApplyToFile(FileName, TRUE, Verbose, DWriteMode, (LONG) IfeoReadWinVerSpoof(AppName), IfeoReadDisableForChild(AppName) ? 1 : 0, IfeoReadEnableD3D12(AppName) ? 1 : 0)) {
-		IfeoWriteEnabledState(AppName, FALSE, FALSE, NULL, -1, -1, -1);
+	if (IfeoApplyToFile(FileName, TRUE, Verbose, DWriteMode, (LONG) IfeoReadWinVerSpoof(AppName),
+		IfeoReadDisableForChild(AppName) ? 1 : 0, IfeoReadEnableD3D12(AppName) ? 1 : 0,
+		IfeoReadEnableVulkanSync2(AppName) ? 1 : 0, IfeoReadEnableVkd3d(AppName) ? 1 : 0)) {
+		IfeoWriteEnabledState(AppName, FALSE, FALSE, NULL, -1, -1, -1, -1, -1);
 	} else {
 		MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 	}
@@ -475,7 +485,7 @@ STATIC VOID AddProgram(IN HWND Window)
 		// Adding a program twice must not reset its settings.
 		IfeoReadEnabledState(FileName, &Enabled, NULL);
 
-		if (!Enabled && !IfeoApplyToFile(FileName, TRUE, FALSE, L"auto", -1, -1, -1)) {
+		if (!Enabled && !IfeoApplyToFile(FileName, TRUE, FALSE, L"auto", -1, -1, -1, -1, -1)) {
 			MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 		}
 	}
@@ -493,7 +503,7 @@ STATIC VOID RemoveSelected(IN HWND Window)
 		return;
 	}
 
-	WriteState(Window, AppName, FALSE, FALSE, NULL, -1, -1, -1);
+	WriteState(Window, AppName, FALSE, FALSE, NULL, -1, -1, -1, -1, -1);
 
 	RebuildAppList();
 	RefreshListView(GetDlgItem(Window, IDC_LIST));
@@ -503,7 +513,10 @@ STATIC VOID RemoveSelected(IN HWND Window)
 STATIC VOID ShowProperties(IN HWND Window, IN PCWSTR AppName)
 {
 	if (AppName != NULL) {
-		DialogBoxParamW(g_hInstance, MAKEINTRESOURCE(IDD_PROPERTIES), Window, PropertiesDialogProc, (LPARAM) AppName);
+		PROPERTIES_DATA Data = { AppName };
+
+		KexReadAdvancedOptions(AppName, &Data.Advanced);
+		DialogBoxParamW(g_hInstance, MAKEINTRESOURCE(IDD_PROPERTIES), Window, PropertiesDialogProc, (LPARAM) &Data);
 	}
 }
 
@@ -513,7 +526,7 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 	IN	WPARAM	WParam,
 	IN	LPARAM	LParam)
 {
-	PCWSTR AppName;
+	PROPERTIES_DATA *Data = (PROPERTIES_DATA *) GetWindowLongPtrW(Window, GWLP_USERDATA);
 	INT_PTR Result;
 
 	if (HandleDialogLook(Window, Message, WParam, LParam, IDOK, &Result)) {
@@ -529,12 +542,14 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 		WCHAR Title[64 + MAX_PATH];
 		WCHAR Note[160 + 2 * MAX_PATH];
 		SHFILEINFOW FileInfo;
+		PCWSTR AppName;
 		PCWSTR Name;
 		PCWSTR Dot;
 		int Selection;
 
-		AppName = (PCWSTR) LParam;
-		SetWindowLongPtrW(Window, GWLP_USERDATA, (LONG_PTR) AppName);
+		Data = (PROPERTIES_DATA *) LParam;
+		AppName = Data->AppName;
+		SetWindowLongPtrW(Window, GWLP_USERDATA, (LONG_PTR) Data);
 
 		swprintf_s(Title, ARRAYSIZE(Title), L"Kex8 Properties - %s", AppName);
 		SetWindowTextW(Window, Title);
@@ -571,8 +586,7 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 		CheckDlgButton(Window, IDC_NOCHILD, IfeoReadDisableForChild(AppName) ? BST_CHECKED : BST_UNCHECKED);
 		EnableWindow(GetDlgItem(Window, IDC_VERBOSE), Enabled);
 		EnableWindow(GetDlgItem(Window, IDC_NOCHILD), Enabled);
-		CheckDlgButton(Window, IDC_D3D12, IfeoReadEnableD3D12(AppName) ? BST_CHECKED : BST_UNCHECKED);
-		EnableWindow(GetDlgItem(Window, IDC_D3D12), Enabled && IfeoProgramCanUseD3D12(AppName));
+		EnableWindow(GetDlgItem(Window, IDC_ADVANCED_OPTIONS), Enabled);
 
 		Combo = GetDlgItem(Window, IDC_DWMODE);
 		SendMessageW(Combo, CB_ADDSTRING, 0, (LPARAM) L"Auto");
@@ -602,10 +616,12 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 			BOOL Enabled = (IsDlgButtonChecked(Window, IDC_ENABLE) == BST_CHECKED);
 			EnableWindow(GetDlgItem(Window, IDC_VERBOSE), Enabled);
 			EnableWindow(GetDlgItem(Window, IDC_NOCHILD), Enabled);
-			EnableWindow(GetDlgItem(Window, IDC_D3D12),
-				Enabled && IfeoProgramCanUseD3D12((PCWSTR) GetWindowLongPtrW(Window, GWLP_USERDATA)));
+			EnableWindow(GetDlgItem(Window, IDC_ADVANCED_OPTIONS), Enabled);
 			EnableWindow(GetDlgItem(Window, IDC_DWMODE), Enabled);
 			EnableWindow(GetDlgItem(Window, IDC_WINVER), Enabled);
+			return TRUE;
+		} else if (LOWORD(WParam) == IDC_ADVANCED_OPTIONS) {
+			KexEditAdvancedOptions(g_hInstance, Window, Data->AppName, &Data->Advanced);
 			return TRUE;
 		} else if (LOWORD(WParam) == IDOK) {
 			BOOL Enabled = (IsDlgButtonChecked(Window, IDC_ENABLE) == BST_CHECKED);
@@ -613,11 +629,11 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 			int Selection = (int) SendMessageW(GetDlgItem(Window, IDC_DWMODE), CB_GETCURSEL, 0, 0);
 			PCWSTR DWriteMode = (Selection == 1) ? L"native" : (Selection == 2) ? L"core" : L"auto";
 
-			AppName = (PCWSTR) GetWindowLongPtrW(Window, GWLP_USERDATA);
-			WriteState(Window, AppName, Enabled, Verbose, DWriteMode,
+			WriteState(Window, Data->AppName, Enabled, Verbose, DWriteMode,
 					   (LONG) SendMessageW(GetDlgItem(Window, IDC_WINVER), CB_GETCURSEL, 0, 0),
 					   IsDlgButtonChecked(Window, IDC_NOCHILD) == BST_CHECKED ? 1 : 0,
-					   IsDlgButtonChecked(Window, IDC_D3D12) == BST_CHECKED && IfeoProgramCanUseD3D12(AppName) ? 1 : 0);
+					   Data->Advanced.EnableD3D12 && IfeoProgramCanUseD3D12(Data->AppName) ? 1 : 0,
+					   Data->Advanced.EnableVulkanSync2 ? 1 : 0, Data->Advanced.EnableVkd3d ? 1 : 0);
 
 			EndDialog(Window, TRUE);
 			return TRUE;

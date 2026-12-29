@@ -35,6 +35,8 @@ typedef struct _KEX8_DATA {
 	ULONG			DisableTls13;				// IFEO KEX_DisableTls13
 	ULONG			DisableForChild;			// IFEO KEX_DisableForChild
 	ULONG			EnableD3D12;				// IFEO KEX_EnableD3D12
+	ULONG			EnableVulkanSync2;			// IFEO KEX_EnableVulkanSync2
+	ULONG			EnableVkd3d;				// IFEO KEX_EnableVkd3d
 	ULONG			LimitedMode;				// IFEO KEX_LimitedMode (KEX8_LIMITED_*)
 	ULONG			DWriteMode;					// IFEO KEX_DWriteMode (KEX8_DWMODE_*)
 	BOOLEAN			Relay;						// a shell of Windows which passes Kex8 on
@@ -279,6 +281,14 @@ NTSTATUS KexDisableVerifierInterception64(
 NTSTATUS KexAddKex3264DirToSearchPath(
 	IN	BOOLEAN	SkipEnvironment);
 
+// vulkansync2.c
+VOID KexEnableVulkanSync2ForProcess(VOID);
+VOID KexInitializeVkd3d(VOID);
+PCSTR KexLookupVkd3dDll(IN PCSTR Name, IN ULONG Length);
+VOID KexNoteVkd3dDllNeeded(IN PCSTR Alias);
+PCSTR KexNextNeededVkd3dDll(IN OUT PULONG Index);
+VOID KexRemoveVulkanSync2FromChildEnvironment(IN OUT PVOID *Environment);
+
 //
 // hook.c
 //
@@ -339,7 +349,7 @@ BOOLEAN KexIsSecurityRewrittenWindowsDll(
 // The extended DLLs which dynimp.c keeps loaded for the GetProcAddress fallback.
 // rewrite.c checks at build time that its tables do not name more.
 //
-#define KEX_EXTENDED_DLL_CACHE_SIZE		32
+#define KEX_EXTENDED_DLL_CACHE_SIZE		36
 
 PCSTR KexLookupFallbackDll(
 	IN	PCSTR	Name,
