@@ -200,7 +200,9 @@ BOOLEAN KexIsExtendedDllName(
 		return TRUE;
 	}
 
-	return FALSE;
+	// Vulkan imports keep their original DLL name. KxVulkan is a separate
+	// extended DLL that callers can load explicitly.
+	return KexpBaseNameMatchesTo(BaseName, "kxvulkan");
 }
 
 //
@@ -928,6 +930,10 @@ PCSTR KexLookupExtendedDllName(
 
 	if (Length > 4 && KexEqualNoCaseA_N(&Name[Length - 4], ".dll", 4)) {
 		Length -= 4;
+	}
+
+	if (Length == sizeof("kxvulkan") - 1 && KexEqualNoCaseA_N(Name, "kxvulkan", Length)) {
+		return "kxvulkan";
 	}
 
 	for (Index = 0; Index < ARRAYSIZE(DllRedirects); ++Index) {

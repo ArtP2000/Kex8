@@ -1,0 +1,6 @@
+LIBRARY KxVulkan
+EXPORTS
+	KxVulkanGetInstanceCommand
+	KxVulkanGetDeviceCommand
+	KxVulkanResolveInstanceCommand
+	KxVulkanResolveDeviceCommand

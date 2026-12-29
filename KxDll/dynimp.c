@@ -646,14 +646,13 @@ STATIC BOOLEAN KexpShouldReplaceLookedUpProcedure(
 #define KEX_MISSING_REPORTS		512
 
 //
-// DLLs whose functions are the same on every Windows since long ago. A function
-// not found there is not something Windows 10 has: OpenGL programs try the name
-// of every extension in opengl32.dll before asking wglGetProcAddress, hundreds
-// of them, which would fill the table above and the log.
+// Graphics applications probe DLL exports before asking the graphics API's own
+// command resolver. Missing exports in those loaders need no diagnostic.
 //
 STATIC CONST PCSTR UnchangedModules[] = {
 	"opengl32.dll",
 	"glu32.dll",
+	"vulkan-1.dll",
 };
 
 STATIC BOOLEAN KexpIsUnchangedModule(

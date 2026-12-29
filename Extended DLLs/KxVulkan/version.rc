@@ -1,0 +1,3 @@
+#define KEX_FILE_DESCRIPTION "Kex8 Vulkan API Proxy"
+#define KEX_ORIGINAL_NAME "KxVulkan.dll"
+#include <Kex8.ver>
