@@ -156,7 +156,7 @@ STATIC BOOLEAN KexpCompareVersionPart(
 // (Only the low 32 bits are used: a variable shift of a 64-bit value would need
 // a CRT helper on x86.)
 //
-#define VERSION_MASK_NEW_FORMAT(Mask)	(((ULONG) ((Mask) >> 32) & 0x80000000) != 0)
+#define VERSION_MASK_NEW_FORMAT(Mask)	(((Mask) & 0x8000000000000000ULL) != 0)
 
 #define VERSION_CONDITION(Mask, Position, OldFormatValue) \
 	(VERSION_MASK_NEW_FORMAT(Mask) ? (((ULONG) (Mask) >> ((Position) * 3)) & 7) : (OldFormatValue))
