@@ -25,7 +25,6 @@
 
 #define KEX8_REGKEY_NT					L"\\Registry\\Machine\\SOFTWARE\\Kex8"
 #define KEX8_REGVALUE_KEXDIR			L"KexDir"
-#define KEX8_REGVALUE_VULKAN_SYNC2		L"VulkanSync2Installed"
 
 //
 // Switches for the behaviour of Kex8 as a whole, REG_DWORD values next to KexDir.
@@ -66,7 +65,6 @@
 #define KEX8_IFEO_DISABLE_TLS13			L"KEX_DisableTls13"
 #define KEX8_IFEO_DISABLE_FOR_CHILD		L"KEX_DisableForChild"
 #define KEX8_IFEO_ENABLE_D3D12			L"KEX_EnableD3D12"
-#define KEX8_IFEO_ENABLE_VULKAN_SYNC2	L"KEX_EnableVulkanSync2"
 #define KEX8_IFEO_ENABLE_VKD3D			L"KEX_EnableVkd3d"
 #define KEX8_IFEO_LIMITED_MODE			L"KEX_LimitedMode"
 

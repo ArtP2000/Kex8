@@ -181,7 +181,7 @@ INT_PTR CALLBACK ShlExDialogProc(
 										IsDlgButtonChecked(Window, IDC_NOCHILD) == BST_CHECKED,
 									Data->Advanced.EnableD3D12 &&
 										IfeoProgramCanUseD3D12(Data->Object->ExeFullPath),
-									Data->Advanced.EnableVulkanSync2, Data->Advanced.EnableVkd3d)) {
+									Data->Advanced.EnableVkd3d)) {
 				MessageBoxW(Window,
 					L"Could not write the Kex8 settings.\n\n"
 					L"The Kex8 elevation task may be missing, or the User Account\n"

@@ -26,10 +26,10 @@
 #include <dxgi1_3.h>
 #include <KexApi.h>
 
-#ifdef _M_X64
-// With "Enable D3D12On7" the factories come from the wrapper in dxgi12.c.
+#if defined(_M_X64) || defined(KEX_WINE_VKD3D)
+// The D3D12 backends share the DXGI factory wrapper.
 HRESULT WINAPI Wrap12_CreateDXGIFactory1(REFIID RefIID, void **Factory);
-#  define USE_WRAPPER(RefIID, Factory) if (KexIsD3D12On7Enabled()) return Wrap12_CreateDXGIFactory1(RefIID, Factory)
+#  define USE_WRAPPER(RefIID, Factory) if (KexIsD3D12On7Enabled() || KexIsVkd3dEnabled()) return Wrap12_CreateDXGIFactory1(RefIID, Factory)
 #else
 #  define USE_WRAPPER(RefIID, Factory)
 #endif

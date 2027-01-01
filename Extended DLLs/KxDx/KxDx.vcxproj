@@ -22,9 +22,9 @@
     <VCProjectVersion>16.0</VCProjectVersion>
     <ProjectGuid>{3C7D9E1A-2B4F-4A6D-8E9C-1F0A2B3C4D5E}</ProjectGuid>
     <RootNamespace>KxDx</RootNamespace>
-    <!-- d3d12.h (D3D12 stubs) and d2d1_3.h (ID2D1DeviceContext2 / ID2D1Device2)
+    <!-- d3d12.h (D3D12 wrappers) and d2d1_3.h (ID2D1DeviceContext2 / ID2D1Device2)
          exist only in the Windows 10 SDK. The DLL calls only Windows 8.1
-         functions at run time (and d3d12 only as empty stubs). -->
+         imports directly and loads optional D3D12 runtimes on demand. -->
     <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -56,8 +56,8 @@
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <ExceptionHandling>false</ExceptionHandling>
       <RuntimeTypeInfo>false</RuntimeTypeInfo>
-      <PreprocessorDefinitions>_WINDOWS;_USRDLL;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SolutionDir)Common Headers;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_WINDOWS;_USRDLL;WIN32_LEAN_AND_MEAN;KEX_WINE_VKD3D;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)Common Headers;$(SolutionDir)Prebuilt DLLs\VKD3D\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -112,6 +112,12 @@
     <ClCompile Include="dxgiext.cpp" />
     <ClCompile Include="dxgi12.c" />
     <ClCompile Include="dx12stub.c" />
+    <ClCompile Include="WineVkd3d\device.c">
+      <AdditionalOptions>/std:c11 /wd5105 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="WineVkd3d\present.c">
+      <AdditionalOptions>/std:c11 /wd5105 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="forwards.c" />
     <ClCompile Include="exports.cpp" />
     <ClCompile Include="hooks.cpp" />

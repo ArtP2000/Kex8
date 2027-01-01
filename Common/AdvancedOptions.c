@@ -12,7 +12,6 @@ VOID KexReadAdvancedOptions(
 {
 	Options->EnableVkd3d = IfeoReadEnableVkd3d(Program);
 	Options->EnableD3D12 = !Options->EnableVkd3d && IfeoReadEnableD3D12(Program);
-	Options->EnableVulkanSync2 = IfeoReadEnableVulkanSync2(Program);
 }
 
 static INT_PTR CALLBACK AdvancedOptionsDialogProc(HWND Window, UINT Message, WPARAM WParam, LPARAM LParam)
@@ -21,10 +20,8 @@ static INT_PTR CALLBACK AdvancedOptionsDialogProc(HWND Window, UINT Message, WPA
 		const ADVANCED_DIALOG_DATA *Data = (const ADVANCED_DIALOG_DATA *) LParam;
 		SetWindowLongPtrW(Window, DWLP_USER, LParam);
 		CheckDlgButton(Window, IDC_ADVANCED_D3D12, Data->Options->EnableD3D12 ? BST_CHECKED : BST_UNCHECKED);
-		CheckDlgButton(Window, IDC_ADVANCED_SYNC2, Data->Options->EnableVulkanSync2 ? BST_CHECKED : BST_UNCHECKED);
 		CheckDlgButton(Window, IDC_ADVANCED_VKD3D, Data->Options->EnableVkd3d ? BST_CHECKED : BST_UNCHECKED);
 		EnableWindow(GetDlgItem(Window, IDC_ADVANCED_D3D12), IfeoProgramCanUseD3D12(Data->Program));
-		EnableWindow(GetDlgItem(Window, IDC_ADVANCED_SYNC2), IfeoProgramCanUseVulkanSync2(Data->Program));
 		return TRUE;
 	}
 
@@ -45,13 +42,10 @@ static INT_PTR CALLBACK AdvancedOptionsDialogProc(HWND Window, UINT Message, WPA
 		case IDOK: {
 			const ADVANCED_DIALOG_DATA *Data = (const ADVANCED_DIALOG_DATA *) GetWindowLongPtrW(Window, DWLP_USER);
 			BOOL D3D12 = IsDlgButtonChecked(Window, IDC_ADVANCED_D3D12) == BST_CHECKED;
-			BOOL Sync2 = IsDlgButtonChecked(Window, IDC_ADVANCED_SYNC2) == BST_CHECKED;
 			BOOL Vkd3d = IsDlgButtonChecked(Window, IDC_ADVANCED_VKD3D) == BST_CHECKED;
-			BOOL Changed = D3D12 != Data->Options->EnableD3D12 ||
-				Sync2 != Data->Options->EnableVulkanSync2 || Vkd3d != Data->Options->EnableVkd3d;
+			BOOL Changed = D3D12 != Data->Options->EnableD3D12 || Vkd3d != Data->Options->EnableVkd3d;
 
 			Data->Options->EnableD3D12 = D3D12;
-			Data->Options->EnableVulkanSync2 = Sync2;
 			Data->Options->EnableVkd3d = Vkd3d;
 			EndDialog(Window, Changed ? IDOK : IDCANCEL);
 			return TRUE;

@@ -29,8 +29,7 @@ To uninstall Kex8, close applications that use it and remove **Kex8** from **Con
 - Per-application Windows version reporting, DirectWrite settings, and control over whether child processes inherit Kex8.
 - TLS 1.3 for supported Schannel client applications, ICU for compatible Qt applications, and DirectWrite Core.
 - Experimental Direct3D 12 support for x64 applications using a separately installed D3D12 On 7 runtime. See the [runtime setup instructions](Installer/D3D12On7.txt).
-- Per-application VKD3D-Proton and DXVK, using a separately supplied DLL set. See the [VKD3D folder instructions](Installer/VKD3D.txt).
-- Vulkan DLL imports and lookups use the loader selected by Windows, including loaders shipped with applications. KxVulkan provides optional runtime command resolution for a caller-supplied Vulkan loader.
+- Per-application Direct3D 12 over Vulkan through [Wine VKD3D](Extended%20DLLs/KxDx/WineVkd3d/README.md).
 - Loader diagnostics, crash logs, and an import checker.
 
 ## Chromium on Windows 8.1
@@ -83,14 +82,6 @@ For a version bump, add an `## Unreleased` section to [CHANGELOG.md](CHANGELOG.m
 | [Tools](Tools/) | Build, release, regeneration, and diagnostic scripts |
 
 To regenerate forwarders after updating an extension's exports, run `Tools\GenDefs.cmd` with Python 3 on Windows 8.1 x64. `Tools\BuildIcu.py` and `Tools\MakeCaList.py` are used when refreshing the bundled ICU and certificate data.
-
-Callers using KxVulkan explicitly can use [kxvulkan.h](Extended%20DLLs/KxVulkan/kxvulkan.h) to resolve commands through the actual loader. Pass the original loader's module handle and the corresponding Vulkan instance or device. A null instance selects global commands. The resolver returns the loader's result, including a null pointer for unavailable commands.
-
-`KxVulkanResolveInstanceCommand` and `KxVulkanResolveDeviceCommand` also accept flags for the core and KHR command paths available to the caller. After a failed native lookup, they can try the equivalent name for physical-device properties queries or dynamic rendering. Set the flags from the API version and extensions used to create the handles. The dynamic rendering flags also require that the feature was enabled on the device.
-
-Run `Tools\GenDefs.cmd Vulkan` to regenerate KxVulkan's compatibility forwarders from `System32\vulkan-1.dll` and `SysWOW64\vulkan-1.dll`. These exports serve existing callers that load KxVulkan by name. Ordinary Vulkan imports and runtime command resolution work independently of that list.
-
-The [optional Synchronization2 build](Extended%20DLLs/KxVulkan/Synchronization2/README.md) supplies the Khronos `VK_KHR_synchronization2` layer. When the installer includes it, open **Advanced options** on the Kex8 tab for the application's EXE and select **Enable Vulkan Synchronization2**. Apply the settings and restart the application.
 
 ## Credits and third-party notices
 

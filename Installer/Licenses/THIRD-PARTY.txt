@@ -30,6 +30,10 @@ DirectWrite Core (DWriteCore.dll)
 
 D3D12 On 7 is not included in Kex8. See README.txt in the folder D3D12On7.
 
+Wine VKD3D 2.2 (libvkd3d.dll)
+    Source release https://dl.winehq.org/vkd3d/source/vkd3d-2.2.tar.xz
+    See COPYING and LICENSE in the VKD3D subfolder.
+
 
 Kex8 also builds on the work of these projects:
 

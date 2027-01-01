@@ -1,21 +1,6 @@
 #include "kxdllp.h"
 
-// Setup links these private names to the original files in VKD3D. The names
-// fit the space occupied by the original import names in the image.
-STATIC CONST struct {
-	PCSTR Name;
-	PCSTR Alias;
-	PCWSTR AliasFile;
-} Vkd3dDlls[] = {
-	{ "d3d12", "vkd3d", L"\\vkd3d.dll" },
-	{ "dxgi", "vkgi", L"\\vkgi.dll" },
-	{ "d3d12core", "vkd3dcore", L"\\vkd3dcore.dll" },
-};
-
-STATIC BOOLEAN Vkd3dCoreAvailable;
-STATIC LONG volatile NeededVkd3dDlls;
-
-STATIC BOOLEAN KexpIsVkd3dDllUsable(IN PCWSTR AliasFile)
+STATIC BOOLEAN KexpIsVkd3dDllUsable(IN PCWSTR FileName)
 {
 	struct {
 		ULONG Signature;
@@ -33,7 +18,7 @@ STATIC BOOLEAN KexpIsVkd3dDllUsable(IN PCWSTR AliasFile)
 	NTSTATUS Status;
 
 	if (!NT_SUCCESS(RtlAppendUnicodeStringToString(&Path, &KexData.Kex3264Dir)) ||
-		!NT_SUCCESS(RtlAppendUnicodeToString(&Path, AliasFile)) ||
+		!NT_SUCCESS(RtlAppendUnicodeToString(&Path, FileName)) ||
 		!RtlDosPathNameToNtPathName_U(Path.Buffer, &NtPath, NULL, NULL)) {
 		return FALSE;
 	}
@@ -69,68 +54,19 @@ STATIC BOOLEAN KexpIsVkd3dDllUsable(IN PCWSTR AliasFile)
 
 VOID KexInitializeVkd3d(VOID)
 {
-	if (!KexData.EnableVkd3d) {
-		return;
-	}
+    if (!KexData.EnableVkd3d || KexData.LimitedMode != 0) {
+        KexData.EnableVkd3d = 0;
+        return;
+    }
 
-	KexData.EnableD3D12 = 0;
-	KexData.EnableVkd3d = KexpIsVkd3dDllUsable(Vkd3dDlls[0].AliasFile) &&
-		KexpIsVkd3dDllUsable(Vkd3dDlls[1].AliasFile);
-	if (!KexData.EnableVkd3d) {
-		KexLog("VKD3D + DXVK is unavailable. Check d3d12.dll and dxgi.dll in the VKD3D folder for this architecture.\n");
-		return;
-	}
-
-	Vkd3dCoreAvailable = KexpIsVkd3dDllUsable(Vkd3dDlls[2].AliasFile);
+    KexData.EnableD3D12 = 0;
+    KexData.EnableVkd3d = KexpIsVkd3dDllUsable(L"\\libvkd3d.dll");
+    if (!KexData.EnableVkd3d) {
+        KexLog("VKD3D is unavailable. Check libvkd3d.dll for this architecture.\n");
+    }
 }
 
-PCSTR KexLookupVkd3dDll(IN PCSTR Name, IN ULONG Length)
+BOOLEAN NTAPI KexIsVkd3dEnabled(VOID)
 {
-	ULONG Index;
-	ULONG Count;
-
-	if (!KexData.EnableVkd3d) {
-		return NULL;
-	}
-
-	if (Length > 4 && KexEqualNoCaseA_N(Name + Length - 4, ".dll", 4)) {
-		Length -= 4;
-	}
-
-	Count = Vkd3dCoreAvailable ? ARRAYSIZE(Vkd3dDlls) : ARRAYSIZE(Vkd3dDlls) - 1;
-	for (Index = 0; Index < Count; ++Index) {
-		PCSTR Alias = Vkd3dDlls[Index].Alias;
-		PCSTR Original = Vkd3dDlls[Index].Name;
-
-		if ((Length == KexStringLengthA(Original) && KexEqualNoCaseA_N(Name, Original, Length)) ||
-			(Length == KexStringLengthA(Alias) && KexEqualNoCaseA_N(Name, Alias, Length))) {
-			return Alias;
-		}
-	}
-
-	return NULL;
-}
-
-VOID KexNoteVkd3dDllNeeded(IN PCSTR Alias)
-{
-	ULONG Index;
-
-	for (Index = 0; Index < ARRAYSIZE(Vkd3dDlls); ++Index) {
-		if (KexEqualA(Alias, Vkd3dDlls[Index].Alias)) {
-			InterlockedOr(&NeededVkd3dDlls, 1L << Index);
-			return;
-		}
-	}
-}
-
-PCSTR KexNextNeededVkd3dDll(IN OUT PULONG Index)
-{
-	while (*Index < ARRAYSIZE(Vkd3dDlls)) {
-		ULONG Current = (*Index)++;
-		if (NeededVkd3dDlls & (1L << Current)) {
-			return Vkd3dDlls[Current].Alias;
-		}
-	}
-
-	return NULL;
+    return KexData.EnableVkd3d != 0;
 }

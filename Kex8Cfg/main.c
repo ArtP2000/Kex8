@@ -38,7 +38,7 @@
 //                     $(Arg0) by the task, or directly):
 //                       /EXE:"<full path>" /ENABLE:<0|1> /VERBOSE:<0|1>
 //                       /DWMODE:<auto|native|core> /WINVER:<0-5> [/NOCHILD:<0|1>]
-//                       [/D3D12:<0|1>] [/VULKANSYNC2:<0|1>]
+//                       [/D3D12:<0|1>] [/VKD3D:<0|1>]
 //                     A base name instead of the path only works with /ENABLE:0,
 //                     to remove the entry of an older version.
 //
@@ -194,14 +194,12 @@ STATIC BOOLEAN ApplyConfiguration(
 	LONG WinVerSpoof;
 	LONG DisableForChild;
 	LONG EnableD3D12;
-	LONG EnableVulkanSync2;
 	LONG EnableVkd3d;
 	int Index;
 
 	WinVerSpoof = -1;
 	DisableForChild = -1;
 	EnableD3D12 = -1;
-	EnableVulkanSync2 = -1;
 	EnableVkd3d = -1;
 	Program = NULL;
 	DWriteMode = NULL;
@@ -225,14 +223,6 @@ STATIC BOOLEAN ApplyConfiguration(
 			DisableForChild = (Arg[9] != L'0') ? 1 : 0;
 		} else if (_wcsnicmp(Arg, L"/D3D12:", 7) == 0) {
 			EnableD3D12 = (Arg[7] != L'0') ? 1 : 0;
-		} else if (_wcsnicmp(Arg, L"/VULKANSYNC2:", 13) == 0) {
-			if (wcscmp(Arg + 13, L"1") == 0) {
-				EnableVulkanSync2 = 1;
-			} else if (wcscmp(Arg + 13, L"0") == 0) {
-				EnableVulkanSync2 = 0;
-			} else {
-				return FALSE;
-			}
 		} else if (_wcsnicmp(Arg, L"/VKD3D:", 7) == 0) {
 			if (wcscmp(Arg + 7, L"1") == 0) {
 				EnableVkd3d = 1;
@@ -265,10 +255,10 @@ STATIC BOOLEAN ApplyConfiguration(
 	}
 
 	if (wcschr(Program, L'\\') != NULL) {
-		return IfeoApplyToFile(Program, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d);
+		return IfeoApplyToFile(Program, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d);
 	}
 
-	return IfeoWriteEnabledState(Program, FALSE, FALSE, NULL, -1, -1, -1, -1, -1);
+	return IfeoWriteEnabledState(Program, FALSE, FALSE, NULL, -1, -1, -1, -1);
 }
 
 int WINAPI wWinMain(

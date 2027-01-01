@@ -50,10 +50,15 @@ OutFile "${OUTFILE}"
 !define KEX32_SYSTEM_DIR "$WINDIR\SysWOW64"
 !define PREBUILT "..\Prebuilt DLLs"
 !define VULKAN_EXPLICIT_LAYERS "SOFTWARE\Khronos\Vulkan\ExplicitLayers"
-!define SYNC2_DLL "VkLayer_khronos_synchronization2.dll"
 !define SYNC2_JSON "VkLayer_khronos_synchronization2.json"
-!define SYNC2_BUILD64 "..\Build\VulkanSync2\x64\layer\Release"
-!define SYNC2_BUILD32 "..\Build\VulkanSync2\x86\layer\Release"
+
+!macro RemoveLegacyVulkanLayers
+	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex64\Synchronization2\${SYNC2_JSON}"
+	SetRegView 32
+	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex32\Synchronization2\${SYNC2_JSON}"
+	SetRegView 64
+	DeleteRegValue HKLM "SOFTWARE\Kex8" "VulkanSync2Installed"
+!macroend
 
 ; The name which older versions registered the property sheet handler under.
 ; VxKex uses the same name, so the key is only ours if it holds our CLSID.
@@ -283,12 +288,6 @@ Section "Install" SEC01
 	Call MoveAsideFile
 	StrCpy $1 "$INSTDIR\Kex32"
 	Call MoveAsideDlls
-!ifdef VULKAN_SYNC2
-	StrCpy $1 "$INSTDIR\Kex64\Synchronization2"
-	Call MoveAsideDlls
-	StrCpy $1 "$INSTDIR\Kex32\Synchronization2"
-	Call MoveAsideDlls
-!endif
 	StrCpy $1 "$INSTDIR"
 	Call MoveAsideDlls
 	Delete "$INSTDIR\Kex8Cfg.exe.old*"
@@ -327,13 +326,13 @@ Section "Install" SEC01
 	File "${BUILD64}\KxDw.dll"
 	File "${BUILD64}\KxUia.dll"
 	File "${BUILD64}\KxVer.dll"
-	File "${BUILD64}\KxVulkan.dll"
 	File "${BUILD64}\KxMi.dll"
 	File "${BUILD64}\KxNet.dll"
 	File "${BUILD64}\KxCryp.dll"
 	File "${BUILD64}\KxSspi.dll"
 	File "${PREBUILT}\x64\DWriteCore.dll"
 	File "${PREBUILT}\x64\ic2.dll"
+	File "${PREBUILT}\x64\libvkd3d.dll"
 	File "${BUILD64}\schannex.dll"
 	File "${BUILD64}\KexPrep64.exe"
 
@@ -349,12 +348,12 @@ Section "Install" SEC01
 	File "${BUILD32}\KxDw.dll"
 	File "${BUILD32}\KxUia.dll"
 	File "${BUILD32}\KxVer.dll"
-	File "${BUILD32}\KxVulkan.dll"
 	File "${BUILD32}\KxMi.dll"
 	File "${BUILD32}\KxNet.dll"
 	File "${BUILD32}\KxCryp.dll"
 	File "${PREBUILT}\x86\DWriteCore.dll"
 	File "${PREBUILT}\x86\ic2.dll"
+	File "${PREBUILT}\x86\libvkd3d.dll"
 	File "${BUILD32}\KxSspi.dll"
 	File "${BUILD32}\schannex.dll"
 
@@ -376,47 +375,7 @@ Section "Install" SEC01
 	; ------------------------------------------------------------------
 
 	WriteRegStr HKLM "SOFTWARE\Kex8" "KexDir" "$INSTDIR"
-
-	; The user supplies the graphics DLLs. The private names keep the loader's
-	; static import lookup separate from the system and application-local DXGI.
-	!macro Vkd3dLink Architecture Alias Target
-		System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\${Architecture}\${Alias}.dll") i.r0'
-		${If} $0 == -1
-			System::Call 'kernel32::CreateSymbolicLinkW(w "$INSTDIR\${Architecture}\${Alias}.dll", w "..\VKD3D\${Target}.dll", i 0) i.r0'
-			${If} $0 == 0
-				DetailPrint "Could not create ${Architecture}\${Alias}.dll for VKD3D + DXVK."
-			${EndIf}
-		${EndIf}
-	!macroend
-	!insertmacro Vkd3dLink "Kex64" "vkd3d" "d3d12"
-	!insertmacro Vkd3dLink "Kex64" "vkgi" "dxgi"
-	!insertmacro Vkd3dLink "Kex64" "vkd3dcore" "d3d12core"
-	!insertmacro Vkd3dLink "Kex32" "vkd3d" "x86\d3d12"
-	!insertmacro Vkd3dLink "Kex32" "vkgi" "x86\dxgi"
-	!insertmacro Vkd3dLink "Kex32" "vkd3dcore" "x86\d3d12core"
-	SetOutPath "$INSTDIR\VKD3D"
-	File /oname=README.txt "VKD3D.txt"
-	CreateDirectory "$INSTDIR\VKD3D\x86"
-
-!ifdef VULKAN_SYNC2
-	; The loader discovers these as explicit layers. Kex8 requests the layer
-	; when Synchronization2 is enabled for the application.
-	SetOutPath "$INSTDIR\Kex64\Synchronization2"
-	File "${SYNC2_BUILD64}\${SYNC2_DLL}"
-	File "${SYNC2_BUILD64}\${SYNC2_JSON}"
-	WriteRegDWORD HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex64\Synchronization2\${SYNC2_JSON}" 0
-
-	SetOutPath "$INSTDIR\Kex32\Synchronization2"
-	File "${SYNC2_BUILD32}\${SYNC2_DLL}"
-	File "${SYNC2_BUILD32}\${SYNC2_JSON}"
-	SetRegView 32
-	WriteRegDWORD HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex32\Synchronization2\${SYNC2_JSON}" 0
-	SetRegView 64
-
-	SetOutPath "$INSTDIR\Licenses\Synchronization2"
-	File /r "${SYNC2_BUILD64}\licenses\*.*"
-	WriteRegDWORD HKLM "SOFTWARE\Kex8" "VulkanSync2Installed" 1
-!endif
+	!insertmacro RemoveLegacyVulkanLayers
 
 	; The list of trusted roots for TLS 1.3, which schannex.dll finds by its own path.
 	SetOutPath "$INSTDIR"
@@ -434,6 +393,10 @@ Section "Install" SEC01
 	File "Licenses\DWriteCore.txt"
 	File /oname=ICU.txt "${PREBUILT}\ICU-LICENSE.txt"
 	File /oname=MbedTLS.txt "..\Import Libraries\LICENSE"
+
+	SetOutPath "$INSTDIR\Licenses\VKD3D"
+	File /r "${PREBUILT}\VKD3D\licenses\*.*"
+	File /oname=README.txt "VKD3D.txt"
 
 	; LGPL: whoever gets schannex.dll gets its source along with it.
 	SetOutPath "$INSTDIR\Licenses\Schannex source"
@@ -643,10 +606,7 @@ Section "Uninstall"
 	${EndIf}
 
 	; Core registry keys.
-	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex64\Synchronization2\${SYNC2_JSON}"
-	SetRegView 32
-	DeleteRegValue HKLM "${VULKAN_EXPLICIT_LAYERS}" "$INSTDIR\Kex32\Synchronization2\${SYNC2_JSON}"
-	SetRegView 64
+	!insertmacro RemoveLegacyVulkanLayers
 	DeleteRegKey HKLM "SOFTWARE\Kex8"
 	DeleteRegKey HKLM "${UNINST_KEY}"
 

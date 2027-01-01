@@ -339,10 +339,9 @@ STATIC VOID WriteState(
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
 	IN	LONG	EnableD3D12,
-	IN	LONG	EnableVulkanSync2,
 	IN	LONG	EnableVkd3d)
 {
-	if (!IfeoWriteEnabledState(AppName, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d)) {
+	if (!IfeoWriteEnabledState(AppName, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d)) {
 		MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 	}
 }
@@ -385,8 +384,8 @@ STATIC VOID LocateSelected(IN HWND Window)
 
 	if (IfeoApplyToFile(FileName, TRUE, Verbose, DWriteMode, (LONG) IfeoReadWinVerSpoof(AppName),
 		IfeoReadDisableForChild(AppName) ? 1 : 0, IfeoReadEnableD3D12(AppName) ? 1 : 0,
-		IfeoReadEnableVulkanSync2(AppName) ? 1 : 0, IfeoReadEnableVkd3d(AppName) ? 1 : 0)) {
-		IfeoWriteEnabledState(AppName, FALSE, FALSE, NULL, -1, -1, -1, -1, -1);
+		IfeoReadEnableVkd3d(AppName) ? 1 : 0)) {
+		IfeoWriteEnabledState(AppName, FALSE, FALSE, NULL, -1, -1, -1, -1);
 	} else {
 		MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 	}
@@ -485,7 +484,7 @@ STATIC VOID AddProgram(IN HWND Window)
 		// Adding a program twice must not reset its settings.
 		IfeoReadEnabledState(FileName, &Enabled, NULL);
 
-		if (!Enabled && !IfeoApplyToFile(FileName, TRUE, FALSE, L"auto", -1, -1, -1, -1, -1)) {
+		if (!Enabled && !IfeoApplyToFile(FileName, TRUE, FALSE, L"auto", -1, -1, -1, -1)) {
 			MessageBoxW(Window, L"Could not write the Kex8 settings.", L"Kex8", MB_ICONERROR | MB_OK);
 		}
 	}
@@ -503,7 +502,7 @@ STATIC VOID RemoveSelected(IN HWND Window)
 		return;
 	}
 
-	WriteState(Window, AppName, FALSE, FALSE, NULL, -1, -1, -1, -1, -1);
+	WriteState(Window, AppName, FALSE, FALSE, NULL, -1, -1, -1, -1);
 
 	RebuildAppList();
 	RefreshListView(GetDlgItem(Window, IDC_LIST));
@@ -633,7 +632,7 @@ STATIC INT_PTR CALLBACK PropertiesDialogProc(
 					   (LONG) SendMessageW(GetDlgItem(Window, IDC_WINVER), CB_GETCURSEL, 0, 0),
 					   IsDlgButtonChecked(Window, IDC_NOCHILD) == BST_CHECKED ? 1 : 0,
 					   Data->Advanced.EnableD3D12 && IfeoProgramCanUseD3D12(Data->AppName) ? 1 : 0,
-					   Data->Advanced.EnableVulkanSync2 ? 1 : 0, Data->Advanced.EnableVkd3d ? 1 : 0);
+					   Data->Advanced.EnableVkd3d ? 1 : 0);
 
 			EndDialog(Window, TRUE);
 			return TRUE;

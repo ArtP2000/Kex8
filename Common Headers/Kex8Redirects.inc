@@ -19,8 +19,7 @@
 { "d3d11",			"kxdx" },
 // .NET gets it with LoadLibrary, so the static imports alone would miss the new interfaces.
 { "dxgi",			"kxdx", FALSE, NULL, TRUE },
-// Only stubs: LoadLibrary("d3d12.dll") has to keep failing, so that programs
-// which probe for D3D12 at run time take their D3D11 path.
+// Let applications use their D3D11 fallback unless a D3D12 backend is enabled.
 { "d3d12",			"kxdx", TRUE },
 { "d2d1",			"kxdx" },
 { "dwrite",			"kxdw" },

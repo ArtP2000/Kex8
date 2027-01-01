@@ -18,16 +18,17 @@
 //     Only what a program needs to get its frames on the screen is here. Adapters
 //     are the real ones, so IDXGIAdapter3 is not available.
 //
-//     x64 only, like the runtime.
+//     Wine VKD3D uses the same COM wrappers with a Vulkan presentation path.
 //
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifdef _M_X64
+#if defined(_M_X64) || defined(KEX_WINE_VKD3D)
 
 #define COBJMACROS
 #include <Windows.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
+#include "WineVkd3d/winevkd3d.h"
 
 #define KEX_MAX_BUFFERS		DXGI_MAX_SWAP_CHAIN_BUFFERS
 #define KEX_WAIT_FOR_VBLANK	1
@@ -126,6 +127,10 @@ typedef struct _KX_SWAPCHAIN {
 	ID3D12CommandQueue			*Queue;
 	void						*Downlevel;
 	PDOWNLEVEL_PRESENT			DownlevelPresent;
+#ifdef KEX_WINE_VKD3D
+	BOOL						Wine;
+	KX_WINE_SWAPCHAIN			*WineSwapchain;
+#endif
 	HWND						Window;
 	DXGI_SWAP_CHAIN_DESC1		Desc;
 	ID3D12Resource				*Buffers[KEX_MAX_BUFFERS];
@@ -175,6 +180,10 @@ static VOID Sc_ReleaseBuffers(
 	UINT Index;
 
 	RELEASE(Sc->List);
+#ifdef KEX_WINE_VKD3D
+	KxWineDestroySwapchain(Sc->WineSwapchain);
+	Sc->WineSwapchain = NULL;
+#endif
 
 	for (Index = 0; Index < KEX_MAX_BUFFERS; ++Index) {
 		RELEASE(Sc->Buffers[Index]);
@@ -199,6 +208,14 @@ static HRESULT Sc_CreateBuffers(
 		if (Sc->Desc.Width == 0) Sc->Desc.Width = max(Client.right, 1);
 		if (Sc->Desc.Height == 0) Sc->Desc.Height = max(Client.bottom, 1);
 	}
+
+#ifdef KEX_WINE_VKD3D
+	if (Sc->Wine) {
+		Sc->Current = 0;
+		Result = KxWineCreateSwapchain(Sc->Device, Sc->Queue, Sc->Window, &Sc->Desc, Sc->Buffers, &Sc->WineSwapchain);
+		return Result != S_OK && SUCCEEDED(Result) ? DXGI_ERROR_UNSUPPORTED : Result;
+	}
+#endif
 
 	ZeroMemory(&Heap, sizeof(Heap));
 	Heap.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -235,8 +252,9 @@ static HRESULT Sc_CreateBuffers(
 		&IID_ID3D12GraphicsCommandList, (void **) &Sc->List);
 
 	if (SUCCEEDED(Result)) {
-		ID3D12GraphicsCommandList_Close(Sc->List);
-	} else {
+		Result = ID3D12GraphicsCommandList_Close(Sc->List);
+	}
+	if (FAILED(Result)) {
 		Sc_ReleaseBuffers(Sc);
 	}
 
@@ -327,15 +345,38 @@ static HRESULT Sc_CallDownlevelPresent(
 {
 	HRESULT Result;
 
+#ifdef _M_X64
 	__try {
 		Result = Sc->DownlevelPresent(Sc->Downlevel, Sc->List, Sc->Buffers[Index], Sc->Window, Flags);
 	} __except (EXCEPTION_EXECUTE_HANDLER) {
 		KxDxReportUnsupportedGpu(TRUE);
 		Result = DXGI_ERROR_UNSUPPORTED;
 	}
+#else
+	Result = DXGI_ERROR_UNSUPPORTED;
+#endif
 
 	return Result;
 }
+
+#ifdef KEX_WINE_VKD3D
+static HRESULT Sc_CallWinePresent(KX_SWAPCHAIN *Sc, UINT Index)
+{
+	HRESULT Result;
+	if (Sc->WineSwapchain == NULL)
+		return DXGI_ERROR_INVALID_CALL;
+	Result = ID3D12CommandQueue_Signal(Sc->Queue, Sc->Fence, ++Sc->FenceValue);
+	if (FAILED(Result))
+		return Result;
+	Result = ID3D12Fence_SetEventOnCompletion(Sc->Fence, Sc->FenceValue, Sc->FenceEvent);
+	if (FAILED(Result))
+		return Result;
+	if (WaitForSingleObject(Sc->FenceEvent, INFINITE) != WAIT_OBJECT_0 ||
+		ID3D12Fence_GetCompletedValue(Sc->Fence) == MAXUINT64)
+		return DXGI_ERROR_DEVICE_REMOVED;
+	return KxWinePresentImage(Sc->WineSwapchain, Index);
+}
+#endif
 
 static HRESULT STDMETHODCALLTYPE Sc_Present(IDXGISwapChain4 *This, UINT SyncInterval, UINT Flags)
 {
@@ -346,21 +387,26 @@ static HRESULT STDMETHODCALLTYPE Sc_Present(IDXGISwapChain4 *This, UINT SyncInte
 	if (Flags & DXGI_PRESENT_TEST) {
 		return S_OK;
 	}
-
-	Sc_WaitFor(Sc, Sc->BufferFences[Index]);
-
-	Result = ID3D12CommandAllocator_Reset(Sc->Allocators[Index]);
-
-	if (SUCCEEDED(Result)) {
-		Result = ID3D12GraphicsCommandList_Reset(Sc->List, Sc->Allocators[Index], NULL);
+#ifdef KEX_WINE_VKD3D
+	if (Sc->Wine) {
+		Result = Sc_CallWinePresent(Sc, Index);
+	} else
+#endif
+	{
+		if (Sc->List == NULL)
+			return DXGI_ERROR_INVALID_CALL;
+		Sc_WaitFor(Sc, Sc->BufferFences[Index]);
+		Result = ID3D12CommandAllocator_Reset(Sc->Allocators[Index]);
+		if (SUCCEEDED(Result)) {
+			Result = ID3D12GraphicsCommandList_Reset(Sc->List, Sc->Allocators[Index], NULL);
+		}
+		if (SUCCEEDED(Result)) {
+			// This closes the list and executes it.
+			Result = Sc_CallDownlevelPresent(Sc, Index, SyncInterval != 0 ? KEX_WAIT_FOR_VBLANK : 0);
+		}
 	}
 
-	if (SUCCEEDED(Result)) {
-		// This closes the list and executes it.
-		Result = Sc_CallDownlevelPresent(Sc, Index, SyncInterval != 0 ? KEX_WAIT_FOR_VBLANK : 0);
-	}
-
-	if (FAILED(Result)) {
+	if (Result != S_OK) {
 		return Result;
 	}
 
@@ -379,7 +425,7 @@ static HRESULT STDMETHODCALLTYPE Sc_Present(IDXGISwapChain4 *This, UINT SyncInte
 
 static HRESULT STDMETHODCALLTYPE Sc_GetBuffer(IDXGISwapChain4 *This, UINT Buffer, REFIID Iid, void **Surface)
 {
-	if (Buffer >= THIS_SWAPCHAIN->Desc.BufferCount) {
+	if (Buffer >= THIS_SWAPCHAIN->Desc.BufferCount || !THIS_SWAPCHAIN->Buffers[Buffer]) {
 		return DXGI_ERROR_INVALID_CALL;
 	}
 
@@ -429,6 +475,18 @@ static HRESULT STDMETHODCALLTYPE Sc_ResizeBuffers(IDXGISwapChain4 *This, UINT Co
 	}
 
 	Sc_WaitIdle(Sc);
+#ifdef KEX_WINE_VKD3D
+	if (Sc->Wine) {
+		UINT Index;
+		for (Index = 0; Index < Sc->Desc.BufferCount; ++Index) {
+			if (Sc->Buffers[Index]) {
+				ID3D12Resource_AddRef(Sc->Buffers[Index]);
+				if (ID3D12Resource_Release(Sc->Buffers[Index]) > 1)
+					return DXGI_ERROR_INVALID_CALL;
+			}
+		}
+	}
+#endif
 	Sc_ReleaseBuffers(Sc);
 
 	if (Count != 0) Sc->Desc.BufferCount = Count;
@@ -707,11 +765,16 @@ static HRESULT KxpCreateSwapChain(
 	Result = ID3D12CommandQueue_GetDevice(Queue, &IID_ID3D12Device, (void **) &Sc->Device);
 
 	if (SUCCEEDED(Result)) {
+#ifdef KEX_WINE_VKD3D
+		Sc->Wine = KxWineOwnsDevice(Sc->Device);
+		if (!Sc->Wine)
+#endif
 		Result = ID3D12CommandQueue_QueryInterface(Queue, &IID_D3D12CommandQueueDownlevel, &Sc->Downlevel);
 	}
 
 	if (SUCCEEDED(Result)) {
-		Sc->DownlevelPresent = (PDOWNLEVEL_PRESENT) (*(void ***) Sc->Downlevel)[3];
+		if (Sc->Downlevel)
+			Sc->DownlevelPresent = (PDOWNLEVEL_PRESENT) (*(void ***) Sc->Downlevel)[3];
 		Result = ID3D12Device_CreateFence(Sc->Device, 0, D3D12_FENCE_FLAG_NONE, &IID_ID3D12Fence, (void **) &Sc->Fence);
 	}
 
@@ -730,6 +793,7 @@ static HRESULT KxpCreateSwapChain(
 		if (Sc->Fence != NULL && Sc->FenceEvent != NULL) {
 			Sc_Release((IDXGISwapChain4 *) Sc);
 		} else {
+			if (Sc->Waitable) CloseHandle(Sc->Waitable);
 			RELEASE(Sc->Fence);
 			RELEASE(Sc->Downlevel);
 			RELEASE(Sc->Queue);
@@ -1087,4 +1151,4 @@ HRESULT WINAPI Wrap12_CreateDXGIFactory1(
 	return Result;
 }
 
-#endif // ifdef _M_X64
+#endif

@@ -141,14 +141,13 @@ STATIC BOOL AssembleHelperCommandLine(
 	IN	LONG	WinVerSpoof,
 	IN	BOOL	DisableForChild,
 	IN	BOOL	EnableD3D12,
-	IN	BOOL	EnableVulkanSync2,
 	IN	BOOL	EnableVkd3d)
 {
 	// This runs inside Explorer, where swprintf_s would end the process.
 	return (_snwprintf_s(Buffer, BufferCch, _TRUNCATE,
-			L"/EXE:\"%s\" /ENABLE:%u /VERBOSE:%u /DWMODE:%s /WINVER:%ld /NOCHILD:%u /D3D12:%u /VULKANSYNC2:%u /VKD3D:%u",
+			L"/EXE:\"%s\" /ENABLE:%u /VERBOSE:%u /DWMODE:%s /WINVER:%ld /NOCHILD:%u /D3D12:%u /VKD3D:%u",
 			FullPath, Enabled ? 1u : 0u, Verbose ? 1u : 0u, DWriteMode, WinVerSpoof, DisableForChild ? 1u : 0u,
-			EnableD3D12 ? 1u : 0u, EnableVulkanSync2 ? 1u : 0u, EnableVkd3d ? 1u : 0u) > 0);
+			EnableD3D12 ? 1u : 0u, EnableVkd3d ? 1u : 0u) > 0);
 }
 
 //
@@ -164,7 +163,6 @@ STATIC BOOL ShlExInvokeElevationTask(
 	IN	LONG	WinVerSpoof,
 	IN	BOOL	DisableForChild,
 	IN	BOOL	EnableD3D12,
-	IN	BOOL	EnableVulkanSync2,
 	IN	BOOL	EnableVkd3d)
 {
 	HRESULT Result;
@@ -190,7 +188,7 @@ STATIC BOOL ShlExInvokeElevationTask(
 	ZeroMemory(&VariantNull, sizeof(VariantNull));
 	ZeroMemory(&VariantArgs, sizeof(VariantArgs));
 
-	if (!AssembleHelperCommandLine(Args, ARRAYSIZE(Args), FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d)) {
+	if (!AssembleHelperCommandLine(Args, ARRAYSIZE(Args), FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d)) {
 		return FALSE;
 	}
 
@@ -266,7 +264,6 @@ STATIC BOOL ShlExElevatedShellExecute(
 	IN	LONG	WinVerSpoof,
 	IN	BOOL	DisableForChild,
 	IN	BOOL	EnableD3D12,
-	IN	BOOL	EnableVulkanSync2,
 	IN	BOOL	EnableVkd3d)
 {
 	WCHAR KexDir[MAX_PATH];
@@ -282,7 +279,7 @@ STATIC BOOL ShlExElevatedShellExecute(
 		return FALSE;
 	}
 
-	if (!AssembleHelperCommandLine(Args, ARRAYSIZE(Args), FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d)) {
+	if (!AssembleHelperCommandLine(Args, ARRAYSIZE(Args), FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d)) {
 		return FALSE;
 	}
 
@@ -303,20 +300,19 @@ BOOL ShlExApplyEnabledState(
 	IN	LONG	WinVerSpoof,
 	IN	BOOL	DisableForChild,
 	IN	BOOL	EnableD3D12,
-	IN	BOOL	EnableVulkanSync2,
 	IN	BOOL	EnableVkd3d)
 {
 	BOOL Success;
 
 	if (!IfeoElevationRequired()) {
 		return IfeoApplyToFile(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild ? 1 : 0,
-			EnableD3D12 ? 1 : 0, EnableVulkanSync2 ? 1 : 0, EnableVkd3d ? 1 : 0);
+			EnableD3D12 ? 1 : 0, EnableVkd3d ? 1 : 0);
 	}
 
-	Success = ShlExInvokeElevationTask(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d);
+	Success = ShlExInvokeElevationTask(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d);
 
 	if (!Success) {
-		Success = ShlExElevatedShellExecute(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d);
+		Success = ShlExElevatedShellExecute(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d);
 	}
 
 	return Success;

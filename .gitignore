@@ -12,6 +12,9 @@ Build/
 *.VC.opendb
 ipch/
 
+# Visual Studio Code
+/.vscode/
+
 # Intermediate build artifacts
 *.obj
 *.pdb

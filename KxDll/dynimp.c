@@ -40,6 +40,7 @@
 #include "kxdllp.h"
 
 #define MODULE_NAME_MAX_CCH			64
+#define KEX_LOAD_ATTEMPTS			32
 
 //
 // The Windows 8.1 loader reports an export that does not exist with
@@ -645,13 +646,14 @@ STATIC BOOLEAN KexpShouldReplaceLookedUpProcedure(
 #define KEX_MISSING_REPORTS		512
 
 //
-// Graphics applications probe DLL exports before asking the graphics API's own
-// command resolver. Missing exports in those loaders need no diagnostic.
+// DLLs whose functions are the same on every Windows since long ago. A function
+// not found there is not something Windows 10 has: OpenGL programs try the name
+// of every extension in opengl32.dll before asking wglGetProcAddress, hundreds
+// of them, which would fill the table above and the log.
 //
 STATIC CONST PCSTR UnchangedModules[] = {
 	"opengl32.dll",
 	"glu32.dll",
-	"vulkan-1.dll",
 };
 
 STATIC BOOLEAN KexpIsUnchangedModule(
@@ -900,56 +902,6 @@ STATIC BOOLEAN KexpGetSystemDllName(
 	return FALSE;
 }
 
-// A VKD3D loader can find d3d12core.dll relative to its own loader path.
-// The private imports make that path point to the Kex32 or Kex64 directory.
-STATIC PCSTR KexpGetVkd3dForLoad(
-	IN	PUNICODE_STRING	DllName,
-	IN	PCSTR			PlainName OPTIONAL,
-	IN	ULONG			Length)
-{
-	STATIC CONST UNICODE_STRING CoreRelativePath = RTL_CONSTANT_STRING(L"\\d3d12core.dll");
-	UNICODE_STRING Rest;
-
-	if (!KexData.EnableVkd3d || KexData.LimitedMode != 0) {
-		return NULL;
-	}
-
-	if (PlainName != NULL) {
-		return KexLookupVkd3dDll(PlainName, Length);
-	}
-
-	if (DllName == NULL || DllName->Buffer == NULL ||
-		!RtlPrefixUnicodeString(&KexData.Kex3264Dir, DllName, TRUE)) {
-		return NULL;
-	}
-
-	Rest.Buffer = DllName->Buffer + KexData.Kex3264Dir.Length / sizeof(WCHAR);
-	Rest.Length = DllName->Length - KexData.Kex3264Dir.Length;
-	Rest.MaximumLength = Rest.Length;
-	return RtlEqualUnicodeString(&Rest, &CoreRelativePath, TRUE) ?
-		KexLookupVkd3dDll("d3d12core", sizeof("d3d12core") - 1) : NULL;
-}
-
-STATIC NTSTATUS KexpLoadWithExtendedDlls(
-	IN	PWSTR			SearchPath OPTIONAL,
-	IN	PULONG			DllCharacteristics OPTIONAL,
-	IN	PUNICODE_STRING	DllName,
-	OUT	PVOID			*DllHandle)
-{
-	ULONG Attempt;
-	NTSTATUS Status = LdrLoadDll(SearchPath, DllCharacteristics, DllName, DllHandle);
-
-	if (KexData.LimitedMode == 0) {
-		// Each retry must have found another missing dependency.
-		for (Attempt = 0; Status == STATUS_DLL_NOT_FOUND &&
-			Attempt < KEX_EXTENDED_DLL_CACHE_SIZE && KexpLoadNeededExtendedDlls(); ++Attempt) {
-			Status = LdrLoadDll(SearchPath, DllCharacteristics, DllName, DllHandle);
-		}
-	}
-
-	return Status;
-}
-
 //
 // LoadLibrary fallback: if a DLL from the redirection table (or an API set
 // which Windows 8.1 does not have) cannot be found, load the extended DLL, or
@@ -969,32 +921,12 @@ STATIC NTSTATUS NTAPI KexLdrLoadDll(
 	NTSTATUS FallbackStatus;
 	CHAR Name[MODULE_NAME_MAX_CCH];
 	ULONG Cch;
-	BOOLEAN HasPlainName;
-	PCSTR Vkd3d;
+	ULONG Attempt;
 	PCSTR ExtendedName;
 	UNICODE_STRING Path;
 	WCHAR PathBuffer[KEX8_PATH_CCH];
 
-	Cch = 0;
-	HasPlainName = KexpGetPlainDllName(DllName, Name, &Cch) || KexpGetSystemDllName(DllName, Name, &Cch);
-	Vkd3d = KexpGetVkd3dForLoad(DllName, HasPlainName ? Name : NULL, Cch);
-	if (Vkd3d != NULL) {
-		Status = KexpGetExtendedDllPath(Vkd3d, &Path, PathBuffer, sizeof(PathBuffer));
-		if (!NT_SUCCESS(Status)) {
-			return Status;
-		}
-
-		Status = KexpLoadWithExtendedDlls(NULL, DllCharacteristics, &Path, DllHandle);
-
-		if (NT_SUCCESS(Status)) {
-			KexLogVerbose("LoadLibrary redirected to VKD3D: %wZ -> %wZ\n", DllName, &Path);
-		} else {
-			KexLog("Could not load VKD3D module %wZ (0x%08lx)\n", &Path, Status);
-		}
-		return Status;
-	}
-
-	if (HasPlainName) {
+	if (KexpGetPlainDllName(DllName, Name, &Cch) || KexpGetSystemDllName(DllName, Name, &Cch)) {
 		ExtendedName = KexLookupAlwaysRedirectedDll(Name, Cch);
 
 		// PowerShell and the like (KEX8_LIMITED_TLS) are there for TLS 1.3 only.
@@ -1013,10 +945,15 @@ STATIC NTSTATUS NTAPI KexLdrLoadDll(
 		}
 	}
 
-	Status = KexpLoadWithExtendedDlls(SearchPath, DllCharacteristics, DllName, DllHandle);
+	Status = LdrLoadDll(SearchPath, DllCharacteristics, DllName, DllHandle);
 
 	if (KexData.LimitedMode != 0) {
 		return Status;
+	}
+
+	// One more attempt per extended DLL is all that can ever help.
+	for (Attempt = 0; Status == STATUS_DLL_NOT_FOUND && Attempt < KEX_LOAD_ATTEMPTS && KexpLoadNeededExtendedDlls(); ++Attempt) {
+		Status = LdrLoadDll(SearchPath, DllCharacteristics, DllName, DllHandle);
 	}
 
 	if (!IS_DLL_NOT_FOUND(Status) || !KexpGetPlainDllName(DllName, Name, &Cch)) {

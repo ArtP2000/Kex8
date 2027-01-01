@@ -70,6 +70,8 @@ __declspec(dllimport) VOID NTAPI KexForgetJobList(
 __declspec(dllimport) BOOLEAN NTAPI KexIsD3D12On7Enabled(
 	VOID);
 
+__declspec(dllimport) BOOLEAN NTAPI KexIsVkd3dEnabled(VOID);
+
 // TRUE if the program has KEX_DisableTls13=1.
 __declspec(dllimport) BOOLEAN NTAPI KexIsTls13Disabled(
 	VOID);

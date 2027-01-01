@@ -84,7 +84,6 @@
     <ClCompile Include="util.c" />
     <ClCompile Include="verspoof.c" />
     <ClCompile Include="vkd3d.c" />
-    <ClCompile Include="vulkansync2.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Common Headers\Kex8.h" />

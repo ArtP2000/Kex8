@@ -59,18 +59,8 @@ if defined ProgramW6432 set "NSIS=%ProgramW6432%\NSIS\makensis.exe"
 if not exist "%NSIS%" set "NSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
 if not exist "%NSIS%" set "NSIS=makensis.exe"
 
-set "SYNC2_DEFINE="
-set "SYNC2_64=%ROOT%\Build\VulkanSync2\x64\layer\Release"
-set "SYNC2_32=%ROOT%\Build\VulkanSync2\x86\layer\Release"
-if exist "%SYNC2_64%\VkLayer_khronos_synchronization2.dll" if exist "%SYNC2_64%\VkLayer_khronos_synchronization2.json" (
-	if exist "%SYNC2_32%\VkLayer_khronos_synchronization2.dll" if exist "%SYNC2_32%\VkLayer_khronos_synchronization2.json" (
-		if exist "%SYNC2_64%\licenses\Vulkan-ExtensionLayer\Apache-2.0.txt" set "SYNC2_DEFINE=-DVULKAN_SYNC2"
-	)
-)
-
 echo Building the setup
-if defined SYNC2_DEFINE echo Including Vulkan Synchronization2 for x64 and x86
-"%NSIS%" -V2 %SYNC2_DEFINE% "%ROOT%\Installer\Kex8.nsi"
+"%NSIS%" -V2 "%ROOT%\Installer\Kex8.nsi"
 if errorlevel 1 (
 	echo SETUP FAILED
 	exit /b 1

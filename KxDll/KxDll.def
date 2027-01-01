@@ -25,3 +25,4 @@ EXPORTS
 	KexIsTls13Disabled
 	KexQueryDWriteMode
 	KexIsD3D12On7Enabled
+	KexIsVkd3dEnabled

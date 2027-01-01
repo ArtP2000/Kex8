@@ -406,32 +406,9 @@ STATIC BOOL ReadIfeoSwitch(
 	return FALSE;
 }
 
-BOOL IfeoReadEnableVulkanSync2(IN PCWSTR Program)
-{
-	return ReadIfeoSwitch(Program, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
-}
-
 BOOL IfeoReadEnableVkd3d(IN PCWSTR Program)
 {
 	return ReadIfeoSwitch(Program, KEX8_IFEO_ENABLE_VKD3D);
-}
-
-BOOL IfeoProgramCanUseVulkanSync2(
-	IN	PCWSTR	Program)
-{
-	PCWSTR Extension = wcsrchr(BaseNameOf(Program), L'.');
-	HKEY Key;
-	DWORD Value;
-	BOOL Found;
-
-	if (Extension == NULL || _wcsicmp(Extension, L".exe") != 0 ||
-		RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Kex8", 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &Key) != ERROR_SUCCESS) {
-		return FALSE;
-	}
-
-	Found = ReadDwordValue(Key, KEX8_REGVALUE_VULKAN_SYNC2, &Value);
-	RegCloseKey(Key);
-	return Found && Value != 0;
 }
 
 //
@@ -651,7 +628,6 @@ BOOL IfeoWriteEnabledState(
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
 	IN	LONG	EnableD3D12,
-	IN	LONG	EnableVulkanSync2,
 	IN	LONG	EnableVkd3d)
 {
 	REGSAM Views[2];
@@ -767,15 +743,6 @@ BOOL IfeoWriteEnabledState(
 				}
 			}
 
-			if (EnableVulkanSync2 == 0) {
-				RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
-			} else if (EnableVulkanSync2 > 0) {
-				Value = 1;
-				if (RegSetValueExW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2, 0, REG_DWORD, (const BYTE *) &Value, sizeof(Value)) != ERROR_SUCCESS) {
-					Success = FALSE;
-				}
-			}
-
 			if (EnableVkd3d == 0 || (EnableVkd3d < 0 && EnableD3D12 > 0)) {
 				RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VKD3D);
 			} else if (EnableVkd3d > 0) {
@@ -817,7 +784,7 @@ BOOL IfeoWriteEnabledState(
 			RegDeleteValueW(Key, IFEO_DISABLE_TLS13);
 			RegDeleteValueW(Key, IFEO_DISABLE_FOR_CHILD);
 			RegDeleteValueW(Key, IFEO_ENABLE_D3D12);
-			RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VULKAN_SYNC2);
+			RegDeleteValueW(Key, L"KEX_EnableVulkanSync2");
 			RegDeleteValueW(Key, KEX8_IFEO_ENABLE_VKD3D);
 		}
 
@@ -835,12 +802,11 @@ BOOL IfeoApplyToFile(
 	IN	LONG	WinVerSpoof,
 	IN	LONG	DisableForChild,
 	IN	LONG	EnableD3D12,
-	IN	LONG	EnableVulkanSync2,
 	IN	LONG	EnableVkd3d)
 {
-	BOOL Success = IfeoWriteEnabledState(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVulkanSync2, EnableVkd3d);
+	BOOL Success = IfeoWriteEnabledState(FullPath, Enabled, Verbose, DWriteMode, WinVerSpoof, DisableForChild, EnableD3D12, EnableVkd3d);
 
-	return IfeoWriteEnabledState(BaseNameOf(FullPath), FALSE, FALSE, NULL, -1, -1, -1, -1, -1) && Success;
+	return IfeoWriteEnabledState(BaseNameOf(FullPath), FALSE, FALSE, NULL, -1, -1, -1, -1) && Success;
 }
 
 BOOL IfeoElevationRequired(
