@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (2027-01-02)
+
+- Adds experimental Direct3D 12 through Wine VKD3D 2.2 for x86 and x64 applications. The installer bundles both libraries, and the **Advanced options** dialog lets each application select a D3D12 backend.
+- Rejects unsupported DXGI swap chain formats and preserves the current back buffers if a resize fails in the Wine VKD3D backend.
+- Adds a VKD3D test application covering D3D12 device creation, GPU readback and windowed presentation. Moves the library build files to `Tools` for separate rebuilds.
+- Fixes Debug linking on x86 and x64.
+- Installs the x64 and x86 copies of `KxDll.dll` in `System32` and `SysWOW64`, respectively, and provides the Schannex source through the release source archive.
+
 ## 1.0.0
 
 First public release of Kex8.

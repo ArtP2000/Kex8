@@ -192,22 +192,25 @@ static VOID Sc_ReleaseBuffers(
 	}
 }
 
-static HRESULT Sc_CreateBuffers(
-	KX_SWAPCHAIN	*Sc)
+static VOID Sc_ResolveBufferSize(HWND Window, DXGI_SWAP_CHAIN_DESC1 *Desc)
+{
+	if (Desc->Width == 0 || Desc->Height == 0) {
+		RECT Client = { 0 };
+
+		GetClientRect(Window, &Client);
+		if (Desc->Width == 0) Desc->Width = max(Client.right, 1);
+		if (Desc->Height == 0) Desc->Height = max(Client.bottom, 1);
+	}
+}
+
+static HRESULT Sc_CreateBuffers(KX_SWAPCHAIN *Sc)
 {
 	D3D12_HEAP_PROPERTIES Heap;
 	D3D12_RESOURCE_DESC Resource;
 	HRESULT Result;
 	UINT Index;
 
-	if (Sc->Desc.Width == 0 || Sc->Desc.Height == 0) {
-		RECT Client = { 0 };
-
-		GetClientRect(Sc->Window, &Client);
-
-		if (Sc->Desc.Width == 0) Sc->Desc.Width = max(Client.right, 1);
-		if (Sc->Desc.Height == 0) Sc->Desc.Height = max(Client.bottom, 1);
-	}
+	Sc_ResolveBufferSize(Sc->Window, &Sc->Desc);
 
 #ifdef KEX_WINE_VKD3D
 	if (Sc->Wine) {
@@ -360,11 +363,9 @@ static HRESULT Sc_CallDownlevelPresent(
 }
 
 #ifdef KEX_WINE_VKD3D
-static HRESULT Sc_CallWinePresent(KX_SWAPCHAIN *Sc, UINT Index)
+static HRESULT Sc_WaitForWineQueue(KX_SWAPCHAIN *Sc)
 {
 	HRESULT Result;
-	if (Sc->WineSwapchain == NULL)
-		return DXGI_ERROR_INVALID_CALL;
 	Result = ID3D12CommandQueue_Signal(Sc->Queue, Sc->Fence, ++Sc->FenceValue);
 	if (FAILED(Result))
 		return Result;
@@ -374,7 +375,7 @@ static HRESULT Sc_CallWinePresent(KX_SWAPCHAIN *Sc, UINT Index)
 	if (WaitForSingleObject(Sc->FenceEvent, INFINITE) != WAIT_OBJECT_0 ||
 		ID3D12Fence_GetCompletedValue(Sc->Fence) == MAXUINT64)
 		return DXGI_ERROR_DEVICE_REMOVED;
-	return KxWinePresentImage(Sc->WineSwapchain, Index);
+	return S_OK;
 }
 #endif
 
@@ -389,7 +390,9 @@ static HRESULT STDMETHODCALLTYPE Sc_Present(IDXGISwapChain4 *This, UINT SyncInte
 	}
 #ifdef KEX_WINE_VKD3D
 	if (Sc->Wine) {
-		Result = Sc_CallWinePresent(Sc, Index);
+		Result = Sc_WaitForWineQueue(Sc);
+		if (SUCCEEDED(Result))
+			Result = KxWinePresentImage(Sc->WineSwapchain, Index);
 	} else
 #endif
 	{
@@ -469,15 +472,24 @@ static HRESULT STDMETHODCALLTYPE Sc_GetDesc(IDXGISwapChain4 *This, DXGI_SWAP_CHA
 static HRESULT STDMETHODCALLTYPE Sc_ResizeBuffers(IDXGISwapChain4 *This, UINT Count, UINT Width, UINT Height, DXGI_FORMAT Format, UINT Flags)
 {
 	KX_SWAPCHAIN *Sc = THIS_SWAPCHAIN;
+	DXGI_SWAP_CHAIN_DESC1 Desc = Sc->Desc;
 
 	if (Count > KEX_MAX_BUFFERS) {
 		return DXGI_ERROR_INVALID_CALL;
 	}
 
-	Sc_WaitIdle(Sc);
+	if (Count != 0) Desc.BufferCount = Count;
+	if (Format != DXGI_FORMAT_UNKNOWN) Desc.Format = Format;
+	Desc.Width = Width;
+	Desc.Height = Height;
+	Desc.Flags = Flags;
+
 #ifdef KEX_WINE_VKD3D
 	if (Sc->Wine) {
 		UINT Index;
+		HRESULT Result = Sc_WaitForWineQueue(Sc);
+		if (FAILED(Result))
+			return Result;
 		for (Index = 0; Index < Sc->Desc.BufferCount; ++Index) {
 			if (Sc->Buffers[Index]) {
 				ID3D12Resource_AddRef(Sc->Buffers[Index]);
@@ -485,16 +497,19 @@ static HRESULT STDMETHODCALLTYPE Sc_ResizeBuffers(IDXGISwapChain4 *This, UINT Co
 					return DXGI_ERROR_INVALID_CALL;
 			}
 		}
+		Sc_ResolveBufferSize(Sc->Window, &Desc);
+		Result = KxWineResizeBuffers(Sc->WineSwapchain, Sc->Device, &Desc, Sc->Buffers);
+		if (Result == S_OK) {
+			Sc->Desc = Desc;
+			Sc->Current = 0;
+			ZeroMemory(Sc->BufferFences, sizeof(Sc->BufferFences));
+		}
+		return Result;
 	}
 #endif
+	Sc_WaitIdle(Sc);
 	Sc_ReleaseBuffers(Sc);
-
-	if (Count != 0) Sc->Desc.BufferCount = Count;
-	if (Format != DXGI_FORMAT_UNKNOWN) Sc->Desc.Format = Format;
-	Sc->Desc.Width = Width;
-	Sc->Desc.Height = Height;
-	Sc->Desc.Flags = Flags;
-
+	Sc->Desc = Desc;
 	return Sc_CreateBuffers(Sc);
 }
 

@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.21)
+project(Kex8Vkd3dTest LANGUAGES CXX)
+
+add_executable(Kex8Vkd3dTest main.cpp)
+target_compile_features(Kex8Vkd3dTest PRIVATE cxx_std_20)
+target_compile_definitions(Kex8Vkd3dTest PRIVATE WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0603)
+target_link_libraries(Kex8Vkd3dTest PRIVATE dxguid uuid user32)
+set_property(TARGET Kex8Vkd3dTest PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+if(MINGW)
+    target_link_options(Kex8Vkd3dTest PRIVATE -municode -static)
+endif()

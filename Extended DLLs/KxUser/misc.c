@@ -35,6 +35,12 @@ BOOL WINAPI GetProcessUIContextInformation(
 }
 
 //
+static BOOL WindowCoordinateDiffers(LONG First, LONG Second)
+{
+	LONGLONG Difference = (LONGLONG) First - Second;
+	return Difference < -1 || Difference > 1;
+}
+
 // A window which the system has snapped (Windows 7 and later) stays in the normal
 // state, but keeps the position it had before as the one it will be restored to.
 // Every other way of moving a normal window changes that position too, so the two
@@ -79,8 +85,8 @@ BOOL WINAPI IsWindowArranged(
 				   MonitorInfo.rcWork.top - MonitorInfo.rcMonitor.top);
 	}
 
-	return (abs(Current.left - Normal.left) > 1 || abs(Current.top - Normal.top) > 1 ||
-			abs(Current.right - Normal.right) > 1 || abs(Current.bottom - Normal.bottom) > 1);
+	return WindowCoordinateDiffers(Current.left, Normal.left) || WindowCoordinateDiffers(Current.top, Normal.top) ||
+		WindowCoordinateDiffers(Current.right, Normal.right) || WindowCoordinateDiffers(Current.bottom, Normal.bottom);
 }
 
 //

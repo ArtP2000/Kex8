@@ -5,5 +5,5 @@
 
 #pragma once
 
-#define KEX8_VERSION_STR "1.0.0"
-#define KEX8_VERSION_FV 1,0,0,0
+#define KEX8_VERSION_STR "1.0.1"
+#define KEX8_VERSION_FV 1,0,1,0

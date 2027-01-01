@@ -14,9 +14,10 @@ Schannex (schannex.dll)
     The Schannel of Wine and ReactOS, as adapted by win32ss:
     https://github.com/win32ss/reactos/tree/schannel_for_win/dll/win32/schannel
     License: GNU Lesser General Public License, version 2.1 or later
-    (LGPL-2.1.txt in this folder). The source with the changes made for Kex8 is in
-    the folder "Schannex source" here. It is built against Mbed TLS 4.2.0, which is
-    available from the address above.
+    (LGPL-2.1.txt in this folder). The Kex8 source archive for this release
+    contains the Schannex source and build files under "Extended DLLs/Schannex":
+    https://github.com/ArtP2000/Kex8/releases
+    It is built against Mbed TLS 4.2.0, available from the address above.
 
 The list of trusted roots (trusted-ca-list.pem)
     Generated from the root store of Mozilla (certdata.txt of NSS):

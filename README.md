@@ -2,7 +2,7 @@
 
 Kex8 is an API compatibility layer for running selected Windows 10 desktop applications on Windows 8.1. It is based on work from VxKex by vxiiduu and VxKex NEXT by YuZhouRen86.
 
-Version 1.0.0 (see [CHANGELOG.md](CHANGELOG.md)).
+Version 1.0.1 (see [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requirements
 

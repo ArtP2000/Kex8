@@ -52,6 +52,12 @@
       <ModuleDefinitionFile>kxbase.def</ModuleDefinitionFile>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Link>
+      <!-- The x86 compiler emits static helpers for 64-bit shifts in Debug. -->
+      <AdditionalDependencies>%(AdditionalDependencies);libcmt.lib</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\Common\NoCrt.c" />
     <ClCompile Include="context.c" />

@@ -18,6 +18,8 @@ BOOL KxWineOwnsDevice(ID3D12Device *device);
 typedef struct KX_WINE_SWAPCHAIN KX_WINE_SWAPCHAIN;
 HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, HWND window,
     const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers, KX_WINE_SWAPCHAIN **out);
+HRESULT KxWineResizeBuffers(KX_WINE_SWAPCHAIN *swapchain, ID3D12Device *device,
+    const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers);
 void KxWineDestroySwapchain(KX_WINE_SWAPCHAIN *swapchain);
 HRESULT KxWinePresentImage(KX_WINE_SWAPCHAIN *swapchain, UINT buffer);
 #endif

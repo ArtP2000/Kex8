@@ -93,11 +93,3 @@ install(FILES "${spirvheaders_SOURCE_DIR}/LICENSE"
     DESTINATION VKD3D/licenses/SPIRV-Headers)
 install(DIRECTORY "${spirvheaders_SOURCE_DIR}/LICENSES/"
     DESTINATION VKD3D/licenses/SPIRV-Headers)
-
-include(CTest)
-if(BUILD_TESTING)
-    add_executable(Kex8WineVkd3dSmoke smoke.c)
-    target_include_directories(Kex8WineVkd3dSmoke PRIVATE "${winevkd3d_SOURCE_DIR}/include")
-    target_link_options(Kex8WineVkd3dSmoke PRIVATE -municode -static-libgcc)
-    target_link_libraries(Kex8WineVkd3dSmoke PRIVATE dxguid uuid)
-endif()

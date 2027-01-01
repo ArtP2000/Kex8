@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Project = Join-Path $Root 'Extended DLLs\KxDx\WineVkd3d'
+$Project = Join-Path $PSScriptRoot 'WineVkd3d'
 $BuildRoot = Join-Path $Root 'Build\WineVkd3d'
 $Stage = Join-Path $BuildRoot 'prebuilt'
 $Prebuilt = Join-Path $Root 'Prebuilt DLLs'
@@ -37,8 +37,14 @@ foreach ($Target in $Targets) {
 		'-S', $Project, '-B', $Build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release'
 		"-DCMAKE_C_COMPILER=$($Compiler.Replace('\', '/'))", "-DBISON_EXECUTABLE=$Bison", "-DFLEX_EXECUTABLE=$Flex"
 	)
-	Invoke-CMake @Configure
-	Invoke-CMake --build $Build
+    $PreviousPath = $env:PATH
+    try {
+        $env:PATH = (Split-Path -Parent $Compiler) + [IO.Path]::PathSeparator + $PreviousPath
+        Invoke-CMake @Configure
+        Invoke-CMake --build $Build
+    } finally {
+        $env:PATH = $PreviousPath
+    }
 }
 
 foreach ($Target in $Targets) {

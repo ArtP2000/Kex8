@@ -398,10 +398,6 @@ Section "Install" SEC01
 	File /r "${PREBUILT}\VKD3D\licenses\*.*"
 	File /oname=README.txt "VKD3D.txt"
 
-	; LGPL: whoever gets schannex.dll gets its source along with it.
-	SetOutPath "$INSTDIR\Licenses\Schannex source"
-	File /r "..\Extended DLLs\Schannex\*.*"
-
 	; The user puts D3D12 On 7 here. The setup does not touch what is in this folder.
 	SetOutPath "$INSTDIR\D3D12On7"
 	File /oname=README.txt "D3D12On7.txt"

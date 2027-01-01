@@ -9,6 +9,7 @@
 struct KX_WINE_SWAPCHAIN {
     ID3D12CommandQueue *queue;
     VkInstance instance;
+    VkPhysicalDevice physical;
     VkDevice device;
     VkSurfaceKHR surface;
     VkSwapchainKHR swapchain;
@@ -17,8 +18,14 @@ struct KX_WINE_SWAPCHAIN {
     VkCommandBuffer command;
     VkExtent2D source_extent;
     VkExtent2D target_extent;
+    VkFormat target_format;
+    UINT buffer_count;
     VkImage sources[DXGI_MAX_SWAP_CHAIN_BUFFERS];
     VkImage targets[DXGI_MAX_SWAP_CHAIN_BUFFERS];
+    PFN_vkGetDeviceProcAddr get_device_proc;
+    PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR get_surface_caps;
+    PFN_vkCreateSwapchainKHR create_swapchain;
+    PFN_vkGetSwapchainImagesKHR get_swapchain_images;
     PFN_vkd3d_acquire_vk_queue acquire_queue;
     PFN_vkd3d_release_vk_queue release_queue;
     PFN_vkDestroySurfaceKHR destroy_surface;
@@ -36,6 +43,7 @@ struct KX_WINE_SWAPCHAIN {
     PFN_vkEndCommandBuffer end_command;
     PFN_vkCmdPipelineBarrier barrier;
     PFN_vkCmdBlitImage blit;
+    BOOL check_extent;
     BOOL invalid;
 };
 
@@ -107,17 +115,22 @@ static HRESULT present_result(VkResult result)
     }
 }
 
+static VkResult wait_present_queue(KX_WINE_SWAPCHAIN *sc)
+{
+    VkQueue queue = sc->acquire_queue(sc->queue);
+    if (!queue)
+        return VK_ERROR_DEVICE_LOST;
+    VkResult result = sc->queue_wait_idle(queue);
+    sc->release_queue(sc->queue);
+    return result;
+}
+
 void KxWineDestroySwapchain(KX_WINE_SWAPCHAIN *sc)
 {
     if (!sc)
         return;
-    if (sc->swapchain) {
-        VkQueue queue = sc->acquire_queue(sc->queue);
-        if (queue) {
-            sc->queue_wait_idle(queue);
-            sc->release_queue(sc->queue);
-        }
-    }
+    if (sc->swapchain)
+        wait_present_queue(sc);
     if (sc->pool)
         sc->destroy_pool(sc->device, sc->pool, NULL);
     if (sc->fence)
@@ -129,17 +142,36 @@ void KxWineDestroySwapchain(KX_WINE_SWAPCHAIN *sc)
     HeapFree(GetProcessHeap(), 0, sc);
 }
 
-static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device, VkPhysicalDevice physical,
-    PFN_vkGetInstanceProcAddr get_instance, PFN_vkGetDeviceProcAddr get_device,
-    VkFormat format, const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers)
+static VkFormat back_buffer_format(const DXGI_SWAP_CHAIN_DESC1 *desc)
 {
+    if (desc->BufferCount < 2 || desc->BufferCount > DXGI_MAX_SWAP_CHAIN_BUFFERS ||
+            desc->SampleDesc.Count != 1 || desc->SampleDesc.Quality || !desc->Width || !desc->Height)
+        return VK_FORMAT_UNDEFINED;
+
+    switch (desc->Format) {
+    case DXGI_FORMAT_R8G8B8A8_UNORM: return VK_FORMAT_R8G8B8A8_UNORM;
+    case DXGI_FORMAT_B8G8R8A8_UNORM: return VK_FORMAT_B8G8R8A8_UNORM;
+    case DXGI_FORMAT_R10G10B10A2_UNORM: return VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+    case DXGI_FORMAT_R16G16B16A16_FLOAT: return VK_FORMAT_R16G16B16A16_SFLOAT;
+    default: return VK_FORMAT_UNDEFINED;
+    }
+}
+
+static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device,
+    VkFormat format, const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers, VkImage *images)
+{
+    PFN_vkGetInstanceProcAddr get_instance = KxWineVulkan();
     PFN_vkd3d_create_image_resource wrap_image =
         (PFN_vkd3d_create_image_resource)KxWineVkd3dProc("vkd3d_create_image_resource");
     PFN_vkGetPhysicalDeviceMemoryProperties memory_properties =
         (PFN_vkGetPhysicalDeviceMemoryProperties)get_instance(sc->instance, "vkGetPhysicalDeviceMemoryProperties");
-    if (!wrap_image || !memory_properties)
+    PFN_vkGetPhysicalDeviceImageFormatProperties image_properties =
+        (PFN_vkGetPhysicalDeviceImageFormatProperties)get_instance(sc->instance, "vkGetPhysicalDeviceImageFormatProperties");
+    PFN_vkGetPhysicalDeviceFormatProperties format_properties =
+        (PFN_vkGetPhysicalDeviceFormatProperties)get_instance(sc->instance, "vkGetPhysicalDeviceFormatProperties");
+    if (!wrap_image || !memory_properties || !image_properties || !format_properties)
         return DXGI_ERROR_UNSUPPORTED;
-#define DEVICE_PROC(fn) PFN_##fn fn = (PFN_##fn)get_device(sc->device, #fn); if (!fn) return DXGI_ERROR_UNSUPPORTED
+#define DEVICE_PROC(fn) PFN_##fn fn = (PFN_##fn)sc->get_device_proc(sc->device, #fn); if (!fn) return DXGI_ERROR_UNSUPPORTED
     DEVICE_PROC(vkCreateImage);
     DEVICE_PROC(vkDestroyImage);
     DEVICE_PROC(vkGetImageMemoryRequirements);
@@ -148,8 +180,6 @@ static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device, 
     DEVICE_PROC(vkBindImageMemory);
 #undef DEVICE_PROC
 
-    VkPhysicalDeviceMemoryProperties memory;
-    memory_properties(physical, &memory);
     VkImageCreateInfo create = {
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .imageType = VK_IMAGE_TYPE_2D, .format = format,
@@ -176,6 +206,21 @@ static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device, 
         create.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
         resource.desc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
     }
+
+    VkFormatProperties features;
+    format_properties(sc->physical, format, &features);
+    if (!(features.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT))
+        return DXGI_ERROR_UNSUPPORTED;
+
+    VkImageFormatProperties limits;
+    VkResult supported = image_properties(sc->physical, format, create.imageType, create.tiling, create.usage, 0, &limits);
+    if (supported != VK_SUCCESS)
+        return present_result(supported);
+    if (desc->Width > limits.maxExtent.width || desc->Height > limits.maxExtent.height)
+        return DXGI_ERROR_INVALID_CALL;
+
+    VkPhysicalDeviceMemoryProperties memory;
+    memory_properties(sc->physical, &memory);
 
     for (UINT index = 0; index < desc->BufferCount; ++index) {
         KX_WINE_IMAGE *owner = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(*owner));
@@ -225,7 +270,7 @@ static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device, 
                 }
             }
             if (SUCCEEDED(hr))
-                sc->sources[index] = owner->image;
+                images[index] = owner->image;
         }
         image_release(&owner->iface);
         if (hr != S_OK)
@@ -234,23 +279,92 @@ static HRESULT create_back_buffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device, 
     return S_OK;
 }
 
+static HRESULT refresh_targets(KX_WINE_SWAPCHAIN *sc)
+{
+    VkSurfaceCapabilitiesKHR caps;
+    VkResult result = sc->get_surface_caps(sc->physical, sc->surface, &caps);
+    if (result != VK_SUCCESS)
+        return present_result(result);
+    if (!(caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) ||
+            !(caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR))
+        return DXGI_ERROR_UNSUPPORTED;
+
+    VkExtent2D extent = caps.currentExtent;
+    if (extent.width == UINT32_MAX) {
+        extent.width = max(caps.minImageExtent.width, min(sc->source_extent.width, caps.maxImageExtent.width));
+        extent.height = max(caps.minImageExtent.height, min(sc->source_extent.height, caps.maxImageExtent.height));
+    }
+    if (!extent.width || !extent.height)
+        return DXGI_STATUS_OCCLUDED;
+    if (sc->swapchain && !sc->invalid && extent.width == sc->target_extent.width && extent.height == sc->target_extent.height) {
+        sc->check_extent = FALSE;
+        return S_OK;
+    }
+
+    VkSwapchainKHR old = sc->swapchain;
+    if (old) {
+        result = wait_present_queue(sc);
+        if (result != VK_SUCCESS)
+            return present_result(result);
+    }
+
+    VkSwapchainCreateInfoKHR info = {
+        .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
+        .surface = sc->surface,
+        .minImageCount = max(sc->buffer_count, caps.minImageCount),
+        .imageFormat = sc->target_format,
+        .imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
+        .imageExtent = extent,
+        .imageArrayLayers = 1,
+        .imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+        .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
+        .preTransform = caps.currentTransform,
+        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+        .presentMode = VK_PRESENT_MODE_FIFO_KHR,
+        .clipped = VK_TRUE,
+        .oldSwapchain = old,
+    };
+    if (caps.maxImageCount)
+        info.minImageCount = min(info.minImageCount, caps.maxImageCount);
+
+    VkSwapchainKHR swapchain;
+    result = sc->create_swapchain(sc->device, &info, NULL, &swapchain);
+    // Vulkan retires the previous target even when creation fails. The DXGI buffers are independent.
+    if (old)
+        sc->destroy_swapchain(sc->device, old, NULL);
+    sc->swapchain = VK_NULL_HANDLE;
+    if (result != VK_SUCCESS)
+        return present_result(result);
+
+    uint32_t count = ARRAYSIZE(sc->targets);
+    result = sc->get_swapchain_images(sc->device, swapchain, &count, sc->targets);
+    if (result != VK_SUCCESS || !count) {
+        sc->destroy_swapchain(sc->device, swapchain, NULL);
+        return result == VK_SUCCESS ? DXGI_ERROR_UNSUPPORTED : present_result(result);
+    }
+    sc->swapchain = swapchain;
+    sc->target_extent = extent;
+    sc->check_extent = FALSE;
+    sc->invalid = FALSE;
+    return S_OK;
+}
+
 HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, HWND window,
     const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers, KX_WINE_SWAPCHAIN **out)
 {
     PFN_vkGetInstanceProcAddr get_instance = KxWineVulkan();
     KX_WINE_SWAPCHAIN *sc;
-    VkPhysicalDevice physical;
     VkSurfaceFormatKHR *formats = NULL;
     HRESULT hr = DXGI_ERROR_UNSUPPORTED;
     uint32_t family, format_count = 0;
     VkBool32 supported;
-    VkFormat format;
-    VkSurfaceCapabilitiesKHR caps;
-    VkFormat present_format = VK_FORMAT_UNDEFINED;
+    VkFormat format = back_buffer_format(desc);
     VkResult vr;
 
     *out = NULL;
-    if (!get_instance || desc->SampleDesc.Count != 1 || !desc->Width || !desc->Height)
+    if (format == VK_FORMAT_UNDEFINED)
+        return DXGI_ERROR_INVALID_CALL;
+    if (!get_instance)
         return hr;
 
 #define VKD3D_PROC(fn) PFN_##fn fn = (PFN_##fn)KxWineVkd3dProc(#fn); if (!fn) return hr
@@ -259,7 +373,6 @@ HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, H
     VKD3D_PROC(vkd3d_get_vk_device);
     VKD3D_PROC(vkd3d_get_vk_physical_device);
     VKD3D_PROC(vkd3d_get_vk_queue_family_index);
-    VKD3D_PROC(vkd3d_get_vk_format);
     VKD3D_PROC(vkd3d_acquire_vk_queue);
     VKD3D_PROC(vkd3d_release_vk_queue);
 #undef VKD3D_PROC
@@ -272,11 +385,8 @@ HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, H
     sc->release_queue = vkd3d_release_vk_queue;
     sc->instance = vkd3d_instance_get_vk_instance(vkd3d_instance_from_device(device));
     sc->device = vkd3d_get_vk_device(device);
-    physical = vkd3d_get_vk_physical_device(device);
+    sc->physical = vkd3d_get_vk_physical_device(device);
     family = vkd3d_get_vk_queue_family_index(queue);
-    format = vkd3d_get_vk_format(desc->Format);
-    if (format == VK_FORMAT_UNDEFINED)
-        goto fail;
 
 #define INSTANCE_PROC(fn) PFN_##fn fn = (PFN_##fn)get_instance(sc->instance, #fn); if (!fn) goto fail
     INSTANCE_PROC(vkGetDeviceProcAddr);
@@ -286,17 +396,19 @@ HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, H
     INSTANCE_PROC(vkGetPhysicalDeviceSurfaceFormatsKHR);
     INSTANCE_PROC(vkGetPhysicalDeviceFormatProperties);
 #undef INSTANCE_PROC
+    sc->get_device_proc = vkGetDeviceProcAddr;
+    sc->get_surface_caps = vkGetPhysicalDeviceSurfaceCapabilitiesKHR;
     sc->destroy_surface = (PFN_vkDestroySurfaceKHR)get_instance(sc->instance, "vkDestroySurfaceKHR");
     if (!sc->destroy_surface)
         goto fail;
 
 #define DEVICE_PROC(fn) PFN_##fn fn = (PFN_##fn)vkGetDeviceProcAddr(sc->device, #fn); if (!fn) goto fail
 #define SAVE_DEVICE_PROC(field, fn) sc->field = (PFN_##fn)vkGetDeviceProcAddr(sc->device, #fn); if (!sc->field) goto fail
-    DEVICE_PROC(vkCreateSwapchainKHR);
-    DEVICE_PROC(vkGetSwapchainImagesKHR);
     DEVICE_PROC(vkCreateFence);
     DEVICE_PROC(vkCreateCommandPool);
     DEVICE_PROC(vkAllocateCommandBuffers);
+    SAVE_DEVICE_PROC(create_swapchain, vkCreateSwapchainKHR);
+    SAVE_DEVICE_PROC(get_swapchain_images, vkGetSwapchainImagesKHR);
     SAVE_DEVICE_PROC(destroy_swapchain, vkDestroySwapchainKHR);
     SAVE_DEVICE_PROC(destroy_fence, vkDestroyFence);
     SAVE_DEVICE_PROC(destroy_pool, vkDestroyCommandPool);
@@ -324,73 +436,39 @@ HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, H
         hr = present_result(vr);
         goto fail;
     }
-    if (vkGetPhysicalDeviceSurfaceSupportKHR(physical, family, sc->surface, &supported) != VK_SUCCESS || !supported ||
-        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical, sc->surface, &caps) != VK_SUCCESS ||
-        !(caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) ||
-        !(caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR))
+    if (vkGetPhysicalDeviceSurfaceSupportKHR(sc->physical, family, sc->surface, &supported) != VK_SUCCESS || !supported)
         goto fail;
 
     sc->source_extent.width = desc->Width;
     sc->source_extent.height = desc->Height;
-    sc->target_extent = caps.currentExtent;
-    if (sc->target_extent.width == UINT32_MAX) {
-        sc->target_extent.width = max(caps.minImageExtent.width, min(desc->Width, caps.maxImageExtent.width));
-        sc->target_extent.height = max(caps.minImageExtent.height, min(desc->Height, caps.maxImageExtent.height));
-    }
-    if (!sc->target_extent.width || !sc->target_extent.height)
-        goto fail;
-    if (vkGetPhysicalDeviceSurfaceFormatsKHR(physical, sc->surface, &format_count, NULL) != VK_SUCCESS || !format_count)
+    sc->buffer_count = desc->BufferCount;
+    if (vkGetPhysicalDeviceSurfaceFormatsKHR(sc->physical, sc->surface, &format_count, NULL) != VK_SUCCESS || !format_count)
         goto fail;
     formats = HeapAlloc(GetProcessHeap(), 0, (SIZE_T)format_count * sizeof(*formats));
     if (!formats) {
         hr = E_OUTOFMEMORY;
         goto fail;
     }
-    if (vkGetPhysicalDeviceSurfaceFormatsKHR(physical, sc->surface, &format_count, formats) != VK_SUCCESS)
+    if (vkGetPhysicalDeviceSurfaceFormatsKHR(sc->physical, sc->surface, &format_count, formats) != VK_SUCCESS)
         goto fail;
     VkFormatProperties properties;
-    vkGetPhysicalDeviceFormatProperties(physical, format, &properties);
-    if (!(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT))
-        goto fail;
     for (uint32_t index = 0; index < format_count; ++index) {
         VkFormat candidate = formats[index].format == VK_FORMAT_UNDEFINED ? format : formats[index].format;
         if (formats[index].colorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
             continue;
-        vkGetPhysicalDeviceFormatProperties(physical, candidate, &properties);
+        vkGetPhysicalDeviceFormatProperties(sc->physical, candidate, &properties);
         if (!(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT))
             continue;
-        if (candidate == format || present_format == VK_FORMAT_UNDEFINED)
-            present_format = candidate;
+        if (candidate == format || sc->target_format == VK_FORMAT_UNDEFINED)
+            sc->target_format = candidate;
         if (candidate == format)
             break;
     }
-    if (present_format == VK_FORMAT_UNDEFINED)
+    if (sc->target_format == VK_FORMAT_UNDEFINED)
         goto fail;
 
-    VkSwapchainCreateInfoKHR info = {
-        .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
-        .surface = sc->surface,
-        .minImageCount = max(desc->BufferCount, caps.minImageCount),
-        .imageFormat = present_format,
-        .imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
-        .imageExtent = sc->target_extent,
-        .imageArrayLayers = 1,
-        .imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-        .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
-        .preTransform = caps.currentTransform,
-        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-        .presentMode = VK_PRESENT_MODE_FIFO_KHR,
-        .clipped = VK_TRUE,
-    };
-    if (caps.maxImageCount)
-        info.minImageCount = min(info.minImageCount, caps.maxImageCount);
-    vr = vkCreateSwapchainKHR(sc->device, &info, NULL, &sc->swapchain);
-    if (vr != VK_SUCCESS) {
-        hr = present_result(vr);
-        goto fail;
-    }
-    uint32_t count = ARRAYSIZE(sc->targets);
-    if (vkGetSwapchainImagesKHR(sc->device, sc->swapchain, &count, sc->targets) != VK_SUCCESS || !count)
+    hr = refresh_targets(sc);
+    if (hr != S_OK)
         goto fail;
     VkFenceCreateInfo fence_info = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     vr = vkCreateFence(sc->device, &fence_info, NULL, &sc->fence);
@@ -411,7 +489,7 @@ HRESULT KxWineCreateSwapchain(ID3D12Device *device, ID3D12CommandQueue *queue, H
         hr = present_result(vr);
         goto fail;
     }
-    hr = create_back_buffers(sc, device, physical, get_instance, vkGetDeviceProcAddr, format, desc, buffers);
+    hr = create_back_buffers(sc, device, format, desc, buffers, sc->sources);
     if (hr != S_OK)
         goto fail;
     HeapFree(GetProcessHeap(), 0, formats);
@@ -426,6 +504,35 @@ fail:
         if (buffers[i])
             ID3D12Resource_Release(buffers[i]);
         buffers[i] = NULL;
+    }
+    return hr;
+}
+
+HRESULT KxWineResizeBuffers(KX_WINE_SWAPCHAIN *sc, ID3D12Device *device,
+    const DXGI_SWAP_CHAIN_DESC1 *desc, ID3D12Resource **buffers)
+{
+    VkFormat format = back_buffer_format(desc);
+    if (format == VK_FORMAT_UNDEFINED)
+        return DXGI_ERROR_INVALID_CALL;
+
+    ID3D12Resource *new_buffers[DXGI_MAX_SWAP_CHAIN_BUFFERS] = {0};
+    VkImage new_images[DXGI_MAX_SWAP_CHAIN_BUFFERS] = {0};
+    HRESULT hr = create_back_buffers(sc, device, format, desc, new_buffers, new_images);
+    if (hr == S_OK) {
+        // Publish only after every new DXGI buffer is ready. Refresh the native target at Present.
+        for (UINT i = 0; i < ARRAYSIZE(new_buffers); ++i) {
+            ID3D12Resource *old_buffer = buffers[i];
+            buffers[i] = new_buffers[i];
+            new_buffers[i] = old_buffer;
+            sc->sources[i] = new_images[i];
+        }
+        sc->source_extent = (VkExtent2D){desc->Width, desc->Height};
+        sc->buffer_count = desc->BufferCount;
+        sc->check_extent = TRUE;
+    }
+    for (UINT i = 0; i < ARRAYSIZE(new_buffers); ++i) {
+        if (new_buffers[i])
+            ID3D12Resource_Release(new_buffers[i]);
     }
     return hr;
 }
@@ -472,14 +579,19 @@ static VkResult record_blit(KX_WINE_SWAPCHAIN *sc, VkImage source, VkImage targe
 HRESULT KxWinePresentImage(KX_WINE_SWAPCHAIN *sc, UINT buffer)
 {
     uint32_t index;
-    if (sc->invalid)
-        return DXGI_ERROR_INVALID_CALL;
+    if (sc->check_extent || sc->invalid || !sc->swapchain) {
+        HRESULT hr = refresh_targets(sc);
+        if (hr != S_OK)
+            return hr;
+    }
     VkResult result = sc->reset_fences(sc->device, 1, &sc->fence);
     if (result != VK_SUCCESS)
         return present_result(result);
     result = sc->acquire_image(sc->device, sc->swapchain, UINT64_MAX, VK_NULL_HANDLE, sc->fence, &index);
-    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
+        sc->invalid = result == VK_ERROR_OUT_OF_DATE_KHR;
         return present_result(result);
+    }
     sc->invalid = TRUE;
     result = sc->wait_fences(sc->device, 1, &sc->fence, VK_TRUE, UINT64_MAX);
     if (result == VK_SUCCESS)
@@ -505,7 +617,7 @@ HRESULT KxWinePresentImage(KX_WINE_SWAPCHAIN *sc, UINT buffer)
         result = sc->wait_fences(sc->device, 1, &sc->fence, VK_TRUE, UINT64_MAX);
     if (result == VK_SUCCESS) {
         result = sc->queue_present(queue, &info);
-        sc->invalid = FALSE;
+        sc->invalid = result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR;
     }
     sc->release_queue(sc->queue);
     return present_result(result);

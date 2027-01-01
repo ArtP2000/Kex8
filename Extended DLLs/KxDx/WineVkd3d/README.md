@@ -16,15 +16,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File Tools\BuildVkd3d.ps1 -GccX64
 
 CMake obtains the pinned WineHQ sources, Vulkan headers, and SPIR-V headers. The script updates the two DLLs, the headers used by KxDx, and the license notices in `Prebuilt DLLs` after both builds succeed.
 
-## Run the smoke test
+## Test application
 
-After installing Kex8, enable VKD3D for the built smoke-test EXE in its properties and run it on Windows 8.1.
-
-```cmd
-Build\WineVkd3d\x64\Kex8WineVkd3dSmoke.exe --present
-```
-
-The test creates a D3D12 device through KxDx, serializes a root signature, submits a buffer copy and compares the bytes read back from the GPU. The presentation check clears frames, presents BGRA and RGBA swap chains, and resizes their back buffers.
+The [test application](../../../Tests/WineVkd3d/) builds independently with the Windows SDK and checks D3D12 and windowed presentation on Windows 8.1.
 
 The Wine path currently presents to HWNDs with FIFO and waits for the frame's D3D12 work before submitting the Vulkan blit. It shares the existing KxDx DXGI factory and swap-chain interfaces. Agility SDK loading and composition swap chains require separate work.
 
