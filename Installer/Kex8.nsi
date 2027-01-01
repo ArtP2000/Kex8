@@ -7,7 +7,7 @@
 ;
 ;  The installer writes:
 ;    - KxDll.dll (x64)  -> %WINDIR%\System32
-;    - KxDll.dll (x86)  -> %WINDIR%\SysWOW64 (64-bit OS) / System32 (32-bit OS)
+;    - KxDll.dll (x86)  -> %WINDIR%\SysWOW64
 ;    - KxBase.dll, KxNt.dll, KxUser.dll -> %InstallDir%\Kex64 and \Kex32
 ;    - KexShlEx.dll (x64), KexShl32.dll (x86) -> %InstallDir%
 ;    - HKLM\SOFTWARE\Kex8  KexDir = %InstallDir% (64-bit view)
@@ -45,6 +45,9 @@ OutFile "${OUTFILE}"
 
 !define BUILD64 "..\Build\x64\Release"
 !define BUILD32 "..\Build\Win32\Release"
+; The installer itself is 64-bit, so $SYSDIR points to System32.
+!define KEX64_SYSTEM_DIR "$WINDIR\System32"
+!define KEX32_SYSTEM_DIR "$WINDIR\SysWOW64"
 !define PREBUILT "..\Prebuilt DLLs"
 !define VULKAN_EXPLICIT_LAYERS "SOFTWARE\Khronos\Vulkan\ExplicitLayers"
 !define SYNC2_DLL "VkLayer_khronos_synchronization2.dll"
@@ -265,16 +268,11 @@ Section "Install" SEC01
 	nsExec::Exec '"$SYSDIR\sc.exe" stop Kex8Svc'
 	Sleep 1000
 
-	${If} ${RunningX64}
-		${DisableX64FSRedirection}
-		Delete "$WINDIR\System32\KxDll.dll.old*"
-		StrCpy $0 "$WINDIR\System32\KxDll.dll"
-		Call MoveAsideFile
-		${EnableX64FSRedirection}
-	${EndIf}
-
-	Delete "$SYSDIR\KxDll.dll.old*"
-	StrCpy $0 "$SYSDIR\KxDll.dll"
+	Delete "${KEX64_SYSTEM_DIR}\KxDll.dll.old*"
+	StrCpy $0 "${KEX64_SYSTEM_DIR}\KxDll.dll"
+	Call MoveAsideFile
+	Delete "${KEX32_SYSTEM_DIR}\KxDll.dll.old*"
+	StrCpy $0 "${KEX32_SYSTEM_DIR}\KxDll.dll"
 	Call MoveAsideFile
 
 	StrCpy $1 "$INSTDIR\Kex64"
@@ -304,19 +302,13 @@ Section "Install" SEC01
 	Delete "$INSTDIR\Uninstall.exe"
 
 	; ------------------------------------------------------------------
-	; Core DLL. The 64-bit copy goes into the real System32 (disable WOW64
-	; file redirection); the 32-bit copy goes into $SYSDIR, which is SysWOW64
-	; on 64-bit Windows and System32 on 32-bit Windows.
+	; Application Verifier loads the core from the system directory for the
+	; architecture of the process being started.
 	; ------------------------------------------------------------------
 
-	${If} ${RunningX64}
-		${DisableX64FSRedirection}
-		SetOutPath "$WINDIR\System32"
-		File "${BUILD64}\KxDll.dll"
-		${EnableX64FSRedirection}
-	${EndIf}
-
-	SetOutPath "$SYSDIR"
+	SetOutPath "${KEX64_SYSTEM_DIR}"
+	File "${BUILD64}\KxDll.dll"
+	SetOutPath "${KEX32_SYSTEM_DIR}"
 	File "${BUILD32}\KxDll.dll"
 
 	; ------------------------------------------------------------------
@@ -664,17 +656,12 @@ Section "Uninstall"
 	; Files. What running programs still hold goes away at the next restart, but
 	; under another name: a restart must not delete the files of a version which
 	; was installed after this.
-	${If} ${RunningX64}
-		${DisableX64FSRedirection}
-		StrCpy $0 "$WINDIR\System32\KxDll.dll"
-		Call un.MoveAsideFile
-		Delete /REBOOTOK "$WINDIR\System32\KxDll.dll.old*"
-		${EnableX64FSRedirection}
-	${EndIf}
-
-	StrCpy $0 "$SYSDIR\KxDll.dll"
+	StrCpy $0 "${KEX64_SYSTEM_DIR}\KxDll.dll"
 	Call un.MoveAsideFile
-	Delete /REBOOTOK "$SYSDIR\KxDll.dll.old*"
+	Delete /REBOOTOK "${KEX64_SYSTEM_DIR}\KxDll.dll.old*"
+	StrCpy $0 "${KEX32_SYSTEM_DIR}\KxDll.dll"
+	Call un.MoveAsideFile
+	Delete /REBOOTOK "${KEX32_SYSTEM_DIR}\KxDll.dll.old*"
 
 	StrCpy $1 "$INSTDIR\Kex64"
 	Call un.MoveAsideDlls
